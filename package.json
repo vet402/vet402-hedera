@@ -6,6 +6,7 @@
     "test": "node scripts/test-entry.ts"
   },
   "dependencies": {
+    "@hashgraph/hedera-agent-kit": "^4.2.0",
     "@hiero-ledger/sdk": "^2.91.0"
   }
 }
