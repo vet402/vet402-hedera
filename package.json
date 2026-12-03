@@ -1,0 +1,8 @@
+{
+  "name": "vet402-hedera",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/test-entry.ts"
+  }
+}
