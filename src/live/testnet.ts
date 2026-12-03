@@ -45,6 +45,13 @@ export function loadTestnetPrivateKey(which: "A" | "B"): PrivateKey {
   return PrivateKey.fromStringECDSA(hex);
 }
 
+export async function accountIsHollow(accountId: string): Promise<boolean> {
+  const response = await fetch(`${MIRROR}${accountId}`);
+  if (!response.ok) throw new Error("mirror unavailable");
+  const body = (await response.json()) as { key?: unknown };
+  return body.key == null;
+}
+
 export async function readMirrorAccount(accountId: string): Promise<MirrorAccount> {
   let response: Response;
   try {
@@ -87,7 +94,6 @@ export async function payerDebit(accountId: string, transactionId: string): Prom
       };
       let debit = 0n;
       for (const tx of body.transactions ?? []) {
-        if (tx.name !== "CRYPTOTRANSFER") continue;
         for (const transfer of tx.transfers ?? []) {
           if (transfer.account === accountId && typeof transfer.amount === "number" && transfer.amount < 0) {
             debit += BigInt(-transfer.amount);
