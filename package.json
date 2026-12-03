@@ -4,5 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node scripts/test-entry.ts"
+  },
+  "dependencies": {
+    "@hiero-ledger/sdk": "^2.91.0"
   }
 }
