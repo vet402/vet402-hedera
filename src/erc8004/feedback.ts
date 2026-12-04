@@ -1,6 +1,15 @@
 import { gate } from "../boot/network.ts";
-import { ACCOUNTS, mirrorEvmAddress, readMirrorAccount, testnetKeyFilesExist, type MirrorAccount } from "../live/testnet.ts";
+import { ACCOUNTS, loadTestnetPrivateKey, mirrorEvmAddress, readMirrorAccount, testnetKeyFilesExist, type MirrorAccount } from "../live/testnet.ts";
 import { readStatusFile, seqLine, upsertSeq, writeStatusFile } from "../live/status.ts";
+import {
+  appendLine,
+  executeFeedback,
+  feedbackCallData,
+  feedbackStatusLine,
+  liveRegisterIo,
+  runRegister,
+  signFeedbackAuth,
+} from "./register.ts";
 
 export const IDENTITY_CONTRACT = {
   contractId: "0.0.7098846",
@@ -198,9 +207,7 @@ function realFeedbackIo(): FeedbackIo {
     mirrorContract: readPublishedContract,
     verifiedAbi: () => readVerifiedReputationAbi(fetch),
     canSubmit: feedbackCanBeSubmitted,
-    submit: () => {
-      throw new Error("feedback transaction is not prepared");
-    },
+    submit: submitPreparedFeedback,
   };
 }
 
@@ -217,9 +224,69 @@ async function feedbackCanBeSubmitted(): Promise<boolean> {
   const [evmA, evmB] = await Promise.all([mirrorEvmAddress(ACCOUNTS.A), mirrorEvmAddress(ACCOUNTS.B)]);
   if (evmA === null || evmB === null) return false;
   const [ownedA, ownedB] = await Promise.all([identityBalance(evmA), identityBalance(evmB)]);
-  // A prepared owner signature would be required to send. This step does not open a key.
-  const signaturePrepared = false;
-  return feedbackRolesReady(ownedA, ownedB) && signaturePrepared;
+  return ownedA === 0n || ownedB === 0n;
+}
+
+async function submitPreparedFeedback(): Promise<string> {
+  gate({ HEDERA_NETWORK: process.env.HEDERA_NETWORK });
+  const registered = await runRegister(liveRegisterIo(IDENTITY_CONTRACT));
+  if ("waiting" in registered) throw new Error("register waiting");
+
+  const ownerKey = loadTestnetPrivateKey("A");
+  const signer = `0x${ownerKey.publicKey.toEvmAddress().toLowerCase().replace(/^0x/, "")}`;
+  const evmB = await mirrorEvmAddress(ACCOUNTS.B);
+  if (evmB === null) throw new Error("mirror unavailable");
+  const clientAddress = `0x${evmB}`;
+  const tag = `0x${"11".repeat(32)}`;
+  const auth = signFeedbackAuth(ownerKey, {
+    agentId: registered.agentId,
+    clientAddress,
+    indexLimit: 1n,
+    expiry: 2_000_000_000n,
+    chainId: TESTNET_CHAIN_ID,
+    registry: IDENTITY_CONTRACT.evmAddress,
+    signerAddress: signer,
+  });
+  const input = {
+    agentId: registered.agentId,
+    clientAddress,
+    score: 80,
+    tag1: tag,
+    tag2: tag,
+    feedbackUri: "https://vet402.example/feedback/seq11",
+    feedbackHash: tag,
+    feedbackAuth: `0x${Buffer.from(auth).toString("hex")}`,
+  };
+  inspectFeedbackInput(input);
+  if ((await feedbackScore(registered.agentId, clientAddress)) > 0n) throw new Error("feedback already stored");
+
+  const transactionId = await executeFeedback(REPUTATION_CONTRACT.contractId, feedbackCallData({ ...input, feedbackAuth: auth }));
+  writeStatusFile(appendLine(readStatusFile(), feedbackStatusLine(transactionId)));
+  return transactionId;
+}
+
+async function feedbackScore(agentId: bigint, clientAddress: string): Promise<bigint> {
+  const data = `0x232b0810${agentId.toString(16).padStart(64, "0")}${clientAddress
+    .toLowerCase()
+    .replace(/^0x/, "")
+    .padStart(64, "0")}${1n.toString(16).padStart(64, "0")}`;
+  const response = await fetch(`${MIRROR}/contracts/call`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ to: REPUTATION_CONTRACT.evmAddress, data }),
+  });
+  const body = (await response.json()) as {
+    result?: unknown;
+    _status?: { messages?: Array<{ message?: string; detail?: string }> };
+  };
+  const detail = body._status?.messages?.[0]?.detail ?? "";
+  if (!response.ok) {
+    if (detail === "index out of bounds") return 0n;
+    throw new Error("mirror unavailable");
+  }
+  if (typeof body.result !== "string" || !/^0x[0-9a-fA-F]*$/.test(body.result)) throw new Error("mirror unavailable");
+  if (body.result.length < 66) return 0n;
+  return BigInt(body.result.slice(0, 66));
 }
 
 async function identityBalance(evmAddress: string): Promise<bigint> {
