@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { PrivateKey } from "@hiero-ledger/sdk";
 import { main } from "../../src/mainnet/run.ts";
-import { buildMainnetTx } from "../../src/mainnet/tx.ts";
+import { buildMainnetTx, type SdkCall } from "../../src/mainnet/tx.ts";
 import { loadKeyFile } from "../../src/live/testnet.ts";
 
 const APPROVED = {
@@ -58,15 +58,18 @@ function fetchText(symbol = "USDC"): FetchText {
 
 function recordingSdk() {
   const calls: string[] = [];
+  const ops: SdkCall[] = [];
   return {
     calls,
+    ops,
     sdk: {
       async estimateUsd() {
         calls.push("estimate");
         return null;
       },
-      async execute() {
+      async execute(op: SdkCall) {
         calls.push("execute");
+        ops.push(op);
         return {
           transactionId: "0.0.10968738@1700000000.1",
           accountId: "0.0.555",
@@ -115,6 +118,8 @@ const DRY: Record<string, { args: string[]; out: string }> = {
       "kind: create_b",
       "payee: new account B",
       "amount: 1.00000000 HBAR (0.05000000 USD)",
+      "spent: 0.00000000 USD",
+      "remaining: 0.90000000 USD",
       "rate: 0.05000000 USD/HBAR",
       `source: ${RATE_URL}`,
       `at: ${AT}`,
@@ -127,7 +132,9 @@ const DRY: Record<string, { args: string[]; out: string }> = {
       "network: mainnet",
       "kind: associate_usdc",
       `payee: ${PAYER}`,
-      "amount: 1.00000000 HBAR (0.05000000 USD)",
+      "amount: 1.40000000 HBAR (0.07000000 USD)",
+      "spent: 0.00000000 USD",
+      "remaining: 0.90000000 USD",
       "rate: 0.05000000 USD/HBAR",
       `source: ${RATE_URL}`,
       `at: ${AT}`,
@@ -143,6 +150,8 @@ const DRY: Record<string, { args: string[]; out: string }> = {
       "kind: hcs_topic",
       "payee: new topic",
       "amount: 0.20000000 HBAR (0.01000000 USD)",
+      "spent: 0.00000000 USD",
+      "remaining: 0.90000000 USD",
       "rate: 0.05000000 USD/HBAR",
       `source: ${RATE_URL}`,
       `at: ${AT}`,
@@ -158,6 +167,8 @@ const DRY: Record<string, { args: string[]; out: string }> = {
       "kind: hcs_message",
       "payee: ledger topic",
       "amount: 0.01600000 HBAR (0.00080000 USD)",
+      "spent: 0.00000000 USD",
+      "remaining: 0.90000000 USD",
       "rate: 0.05000000 USD/HBAR",
       `source: ${RATE_URL}`,
       `at: ${AT}`,
@@ -171,6 +182,8 @@ const DRY: Record<string, { args: string[]; out: string }> = {
       "kind: verdict_buy",
       "payee: account B",
       "amount: 0.50000000 HBAR (0.02500000 USD)",
+      "spent: 0.00000000 USD",
+      "remaining: 0.90000000 USD",
       "rate: 0.05000000 USD/HBAR",
       `source: ${RATE_URL}`,
       `at: ${AT}`,
@@ -225,6 +238,7 @@ test("--send does not call execute when the cap, the allowlist, the approval, or
           payee: "0.0.200",
           hbar: "1.00000000",
           usd: "0.05000000",
+          result: "SUCCESS",
           rate: { usdPerHbar: "0.05000000", source: "seed", at: AT },
         },
         ...Array.from({ length: 5 }, () => ({
@@ -233,6 +247,7 @@ test("--send does not call execute when the cap, the allowlist, the approval, or
           payee: "0.0.200",
           hbar: "0.50000000",
           usd: "0.02500000",
+          result: "SUCCESS",
           rate: { usdPerHbar: "0.05000000", source: "seed", at: AT },
         })),
       ],
@@ -385,3 +400,149 @@ function statSafe(path: string): boolean {
     return false;
   }
 }
+
+test("a failed associate is not counted, the mirror fee is the total, and the ledger file stays unchanged", async () => {
+  const place = workspace();
+  const body = JSON.stringify({
+    rows: [
+      {
+        kind: "usdc-associate",
+        payer: PAYER,
+        payee: PAYER,
+        hbar: "1.04118229",
+        usd: "0.05000000",
+        rate: { usdPerHbar: "0.04802233", source: "seed", at: AT },
+        transactionId: "0.0.10968738@1796383657.809031760",
+      },
+      {
+        kind: "usdc-associate",
+        payer: PAYER,
+        payee: "0.0.200",
+        hbar: "1.04118229",
+        usd: "0.05000000",
+        rate: { usdPerHbar: "0.04802233", source: "seed", at: AT },
+        transactionId: "0.0.10968738@1796383664.829460144",
+      },
+    ],
+  });
+  writeFileSync(place.ledgerPath, body);
+  const seen = recordingSdk();
+  const harness = io(place, seen, APPROVED, async (url) => {
+    if (url === RATE_URL) return { ok: true, status: 200, body: rateBody() };
+    if (url === "https://mirror.example/api/v1/tokens/0.0.456858") {
+      return { ok: true, status: 200, body: JSON.stringify({ symbol: "USDC" }) };
+    }
+    if (url === "https://mirror.example/api/v1/transactions/0.0.10968738-1796383657-809031760") {
+      return { ok: true, status: 200, body: JSON.stringify({ transactions: [{ result: "SUCCESS", charged_tx_fee: 104118221 }] }) };
+    }
+    if (url === "https://mirror.example/api/v1/transactions/0.0.10968738-1796383664-829460144") {
+      return {
+        ok: true,
+        status: 200,
+        body: JSON.stringify({ transactions: [{ result: "INSUFFICIENT_TX_FEE", charged_tx_fee: 416472 }] }),
+      };
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  });
+  const code = await main(["--dry", "--kind", "associate_usdc", "--account", "A", "--rate-url", RATE_URL], harness.io);
+  assert.equal(code, 0);
+  assert.equal(readFileSync(place.ledgerPath, "utf8"), body);
+  assert.match(harness.text().out, /spent: 0\.05020000 USD\nremaining: 0\.84980000 USD\n/);
+  assert.deepEqual(seen.calls, []);
+});
+
+test("two mirror successes still fill the associate count without rewriting the ledger", async () => {
+  const place = workspace();
+  const body = JSON.stringify({
+    rows: ["0.0.10968738@1796383657.809031760", "0.0.10968738@1796383664.829460144"].map((transactionId) => ({
+      kind: "usdc-associate",
+      payer: PAYER,
+      payee: PAYER,
+      hbar: "1.04118229",
+      usd: "0.01000000",
+      rate: { usdPerHbar: "0.04802233", source: "seed", at: AT },
+      transactionId,
+    })),
+  });
+  writeFileSync(place.ledgerPath, body);
+  const seen = recordingSdk();
+  const harness = io(place, seen, APPROVED, async (url) => {
+    if (url === RATE_URL) return { ok: true, status: 200, body: rateBody() };
+    if (url === "https://mirror.example/api/v1/tokens/0.0.456858") {
+      return { ok: true, status: 200, body: JSON.stringify({ symbol: "USDC" }) };
+    }
+    if (url.startsWith("https://mirror.example/api/v1/transactions/")) {
+      return { ok: true, status: 200, body: JSON.stringify({ transactions: [{ result: "SUCCESS", charged_tx_fee: 104118221 }] }) };
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  });
+  const code = await main(["--dry", "--kind", "associate_usdc", "--account", "A", "--rate-url", RATE_URL], harness.io);
+  assert.equal(code, 1);
+  assert.equal(harness.text().err, "refusing to send\n");
+  assert.equal(readFileSync(place.ledgerPath, "utf8"), body);
+  assert.deepEqual(seen.calls, []);
+});
+
+test("a send stops when actual fees plus the estimate pass $0.90 and does not call execute", async () => {
+  const place = workspace();
+  const body = JSON.stringify({
+    rows: [
+      {
+        kind: "hcs-topic",
+        payer: PAYER,
+        payee: "0.0.topic",
+        hbar: "0.20000000",
+        usd: "0.01000000",
+        actualUsd: "0.86000000",
+        result: "SUCCESS",
+        rate: { usdPerHbar: "0.05000000", source: "seed", at: AT },
+      },
+    ],
+  });
+  writeFileSync(place.ledgerPath, body);
+  const seen = recordingSdk();
+  const harness = io(place, seen);
+  const code = await main(["--send", "--kind", "create_b", "--rate-url", RATE_URL], harness.io);
+  assert.equal(code, 1);
+  assert.equal(harness.text().err, "refusing to send\n");
+  assert.deepEqual(seen.calls, []);
+  assert.equal(readFileSync(place.ledgerPath, "utf8"), body);
+});
+
+test("execute sets max fee to 1.25 times the estimate, rounded up, and records the estimate", async () => {
+  const place = workspace();
+  writeFileSync(place.keyFile("A"), "{}\n", { mode: 0o600 });
+  const seen = recordingSdk();
+  seen.sdk.estimateUsd = async () => {
+    seen.calls.push("estimate");
+    return "0.017";
+  };
+  const seconds = Date.parse(AT) / 1000;
+  const harness = io(place, seen, APPROVED, async (url) => {
+    if (url === RATE_URL) {
+      return {
+        ok: true,
+        status: 200,
+        body: JSON.stringify({
+          current_rate: { cent_equivalent: 4802233, hbar_equivalent: 1000000, expiration_time: 1798761600 },
+          timestamp: `${seconds}.000000000`,
+        }),
+      };
+    }
+    if (url.startsWith("https://mirror.example/api/v1/transactions/")) {
+      return { ok: true, status: 200, body: JSON.stringify({ transactions: [{ result: "SUCCESS", charged_tx_fee: 10000000 }] }) };
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  });
+  const code = await main(["--send", "--kind", "create_b", "--rate-url", RATE_URL], harness.io);
+  assert.equal(code, 0);
+  assert.equal(seen.ops[0]?.maxFeeTinybars, "44250248");
+  const saved = JSON.parse(readFileSync(place.ledgerPath, "utf8")) as {
+    rows: Array<{ hbar: string; usd: string; result: string; actualHbar: string; actualUsd: string }>;
+  };
+  assert.equal(saved.rows[0].hbar, "0.35400198");
+  assert.equal(saved.rows[0].usd, "0.01700000");
+  assert.equal(saved.rows[0].result, "SUCCESS");
+  assert.equal(saved.rows[0].actualHbar, "0.10000000");
+  assert.equal(saved.rows[0].actualUsd, "0.00480224");
+});

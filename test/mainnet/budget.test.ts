@@ -23,6 +23,7 @@ function row(kind: string, payee: string, usd: string): Record<string, unknown> 
     payee,
     hbar: "0.10000000",
     usd,
+    result: "SUCCESS",
     rate: { usdPerHbar: "1.00000000", source: "seed", at: "2026-12-03T00:00:00.000Z" },
   };
 }
@@ -287,5 +288,75 @@ test("refuses a rate that has no source or no time", () => {
         ledgerPath: path,
       }),
     (error: unknown) => error instanceof MainnetStopped && error.reason === "rate",
+  );
+});
+
+test("a failed usdc associate does not consume the two-associate count", () => {
+  const path = ledgerFile();
+  writeRows(path, [
+    row("usdc-associate", PAYER, "0.01000000"),
+    {
+      ...row("usdc-associate", "0.0.200", "0.05000000"),
+      result: "INSUFFICIENT_TX_FEE",
+      actualUsd: "0.00020000",
+    },
+  ]);
+  const quote = assessSpend({
+    kind: "usdc-associate",
+    payee: PAYER,
+    hbar: "0.01",
+    rate: RATE,
+    ledgerPath: path,
+  });
+  assert.equal(quote.usd, "0.01000000");
+});
+
+test("the running total uses actualUsd instead of the estimate", () => {
+  const high = ledgerFile();
+  writeRows(high, [{ ...row("hcs-topic", "0.0.topic", "0.01000000"), actualUsd: "0.86000000" }]);
+  assert.throws(
+    () =>
+      assessSpend({
+        kind: "third-party-check",
+        payee: "0.0.50",
+        hbar: "0.05",
+        rate: RATE,
+        ledgerPath: high,
+      }),
+    (error: unknown) => error instanceof MainnetStopped && error.reason === "cap",
+  );
+
+  const low = ledgerFile();
+  writeRows(low, [{ ...row("hcs-topic", "0.0.topic", "0.86000000"), actualUsd: "0.10000000" }]);
+  const quote = assessSpend({
+    kind: "third-party-check",
+    payee: "0.0.50",
+    hbar: "0.10",
+    rate: RATE,
+    ledgerPath: low,
+  });
+  assert.equal(quote.usd, "0.10000000");
+});
+
+test("a usdc associate at $0.07 is allowed and one at $0.08 stops", () => {
+  const path = ledgerFile();
+  const quote = assessSpend({
+    kind: "usdc-associate",
+    payee: PAYER,
+    hbar: "0.07",
+    rate: RATE,
+    ledgerPath: path,
+  });
+  assert.equal(quote.usd, "0.07000000");
+  assert.throws(
+    () =>
+      assessSpend({
+        kind: "usdc-associate",
+        payee: PAYER,
+        hbar: "0.08",
+        rate: RATE,
+        ledgerPath: path,
+      }),
+    (error: unknown) => error instanceof MainnetStopped && error.reason === "amount",
   );
 });

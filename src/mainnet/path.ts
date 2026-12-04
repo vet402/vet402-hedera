@@ -5,13 +5,16 @@ import { gate, type BootEnv } from "../boot/network.ts";
 import {
   appendSentRow,
   assessSpend,
+  budgetPosition,
   hbarCoveringUsd,
+  headroomTinybars,
   MAINNET_PAYER,
   MainnetStopped,
-  tinybarsOf,
+  pricedTinybars,
   usdExceeds,
   usdFromEquivalents,
   type HbarUsdRate,
+  type ResolvedSpend,
   type SpendQuote,
 } from "./budget.ts";
 import { MAINNET_TOPIC_MEMO, USDC_TOKEN_ID, type MainnetSdk, type SdkCall } from "./tx.ts";
@@ -29,7 +32,7 @@ const BUDGET_KIND = {
 
 const CEILING_USD = {
   create_b: "0.05",
-  associate_usdc: "0.05",
+  associate_usdc: "0.07",
   hcs_topic: "0.01",
   hcs_message: "0.0008",
   verdict_buy: "0.027",
@@ -72,6 +75,7 @@ export async function runOperatorPath(argv: string[], io: OperatorIo): Promise<v
   if (kind === "associate_usdc") await assertUsdc(io.fetchText, rateUrl);
 
   const rows = readLedger(io.ledgerPath);
+  const resolved = await resolveOpenRows(io.fetchText, rateUrl, rows);
   const accountB = payeeOf(rows, "account-b-create");
   const topicId = topicOf(rows);
   if (sending && kind === "associate_usdc" && account === "B" && accountB === undefined) {
@@ -87,12 +91,13 @@ export async function runOperatorPath(argv: string[], io: OperatorIo): Promise<v
     rate,
     ledgerPath: io.ledgerPath,
     knownPayee: kind === "verdict_buy" ? accountB !== undefined : undefined,
+    resolved,
   });
   if (sending && kind === "verdict_buy" && accountB === undefined) throw new MainnetStopped("allowlist");
 
   const label = payeeLabel(kind, account, accountB, topicId);
   if (!sending) {
-    io.stdout(render(kind, label, quote, text));
+    io.stdout(render(kind, label, quote, text, budgetPosition(io.ledgerPath, resolved)));
     return;
   }
 
@@ -125,6 +130,7 @@ export async function runOperatorPath(argv: string[], io: OperatorIo): Promise<v
         hbar: hbarCoveringUsd(estimated, rate.usdPerHbar),
         rate,
         ledgerPath: io.ledgerPath,
+        resolved,
       });
       feeHbar = quote.hbar;
     }
@@ -144,7 +150,11 @@ export async function runOperatorPath(argv: string[], io: OperatorIo): Promise<v
   }
 
   const settled = settledPayee(kind, result, account, accountB, topicId);
-  const mirror = await mirrorResult(io.fetchText, rateUrl, result.transactionId);
+  const settlement = await mirrorSettlement(io.fetchText, rateUrl, result.transactionId);
+  const priced =
+    settlement.result !== "UNAVAILABLE" && settlement.chargedTinybars !== null
+      ? pricedTinybars(settlement.chargedTinybars, quote.rate.usdPerHbar)
+      : null;
   appendSentRow(io.ledgerPath, {
     kind: quote.kind,
     payer: quote.payer,
@@ -153,10 +163,13 @@ export async function runOperatorPath(argv: string[], io: OperatorIo): Promise<v
     usd: quote.usd,
     rate: quote.rate,
     transactionId: result.transactionId,
-    mirrorResult: mirror,
+    mirrorResult: settlement.result,
+    actualHbar: priced?.hbar,
+    actualUsd: priced?.usd,
     topicId: quote.kind === "hcs-topic" ? result.topicId : undefined,
   });
-  io.stdout(`${render(kind, settled, quote, text)}transaction: ${result.transactionId}\nmirror: ${mirror}\n`);
+  const position = budgetPosition(io.ledgerPath, resolved);
+  io.stdout(`${render(kind, settled, quote, text, position)}transaction: ${result.transactionId}\nmirror: ${settlement.result}\n`);
 }
 
 function isOperatorKind(kind: string | undefined): kind is OperatorKind {
@@ -198,7 +211,7 @@ function sdkCall(
     publicKeyHex: string | undefined;
   },
 ): SdkCall {
-  const maxFeeTinybars = tinybarsOf(hbar);
+  const maxFeeTinybars = headroomTinybars(hbar);
   if (kind === "create_b") {
     if (detail.publicKeyHex === undefined) throw new MainnetStopped("send");
     return { kind, publicKeyHex: detail.publicKeyHex, maxFeeTinybars };
@@ -237,12 +250,20 @@ function settledPayee(
   return accountB as string;
 }
 
-function render(kind: OperatorKind, payee: string, quote: SpendQuote, text: string | undefined): string {
+function render(
+  kind: OperatorKind,
+  payee: string,
+  quote: SpendQuote,
+  text: string | undefined,
+  position: { spent: string; remaining: string },
+): string {
   const lines = [
     "network: mainnet",
     `kind: ${kind}`,
     `payee: ${payee}`,
     `amount: ${quote.hbar} HBAR (${quote.usd} USD)`,
+    `spent: ${position.spent} USD`,
+    `remaining: ${position.remaining} USD`,
     `rate: ${quote.rate.usdPerHbar} USD/HBAR`,
     `source: ${quote.rate.source}`,
     `at: ${quote.rate.at}`,
@@ -308,22 +329,67 @@ async function assertUsdc(fetchText: FetchText, rateUrl: URL): Promise<void> {
   if (symbol !== "USDC") throw new MainnetStopped("allowlist");
 }
 
-async function mirrorResult(fetchText: FetchText, rateUrl: URL, transactionId: string): Promise<string> {
+async function resolveOpenRows(
+  fetchText: FetchText,
+  rateUrl: URL,
+  rows: Array<Record<string, unknown>>,
+): Promise<Map<string, ResolvedSpend>> {
+  const resolved = new Map<string, ResolvedSpend>();
+  for (const row of rows) {
+    if (typeof row.result === "string" && row.result !== "") continue;
+    if (typeof row.transactionId !== "string" || row.transactionId === "") continue;
+    const settlement = await mirrorSettlement(fetchText, rateUrl, row.transactionId);
+    if (settlement.result === "UNAVAILABLE") throw new MainnetStopped("cap");
+    const priced = settlement.chargedTinybars === null ? null : pricedTinybars(settlement.chargedTinybars, rowRate(row));
+    const entry: ResolvedSpend = { result: settlement.result };
+    if (priced !== null) entry.actualUsd = priced.usd;
+    resolved.set(row.transactionId, entry);
+  }
+  return resolved;
+}
+
+function rowRate(row: Record<string, unknown>): string {
+  const rate = row.rate;
+  if (!rate || typeof rate !== "object") throw new MainnetStopped("cap");
+  const usdPerHbar = (rate as { usdPerHbar?: unknown }).usdPerHbar;
+  if (typeof usdPerHbar !== "string") throw new MainnetStopped("cap");
+  return usdPerHbar;
+}
+
+async function mirrorSettlement(
+  fetchText: FetchText,
+  rateUrl: URL,
+  transactionId: string,
+): Promise<{ result: string; chargedTinybars: bigint | null }> {
   const endpoint = `${rateUrl.origin}/api/v1/transactions/${mirrorTransactionId(transactionId)}`;
   for (let attempt = 0; attempt < 8; attempt += 1) {
     try {
       const response = await fetchText(endpoint);
       if (response.ok) {
-        const parsed = JSON.parse(response.body) as { transactions?: Array<{ result?: unknown }> };
-        const result = parsed.transactions?.[0]?.result;
-        if (typeof result === "string" && result !== "") return result;
+        const parsed = JSON.parse(response.body) as {
+          transactions?: Array<{ result?: unknown; charged_tx_fee?: unknown }>;
+        };
+        const tx = parsed.transactions?.[0];
+        const result = tx?.result;
+        if (typeof result === "string" && result !== "") {
+          return { result, chargedTinybars: chargedTinybars(tx?.charged_tx_fee) };
+        }
       }
     } catch (error) {
       if (error instanceof MainnetStopped) throw error;
     }
     if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  return "UNAVAILABLE";
+  return { result: "UNAVAILABLE", chargedTinybars: null };
+}
+
+function chargedTinybars(value: unknown): bigint | null {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return BigInt(value);
+  if (typeof value === "string" && /^\d+$/.test(value)) {
+    const parsed = BigInt(value);
+    return parsed > 0n ? parsed : null;
+  }
+  return null;
 }
 
 function mirrorTransactionId(transactionId: string): string {
