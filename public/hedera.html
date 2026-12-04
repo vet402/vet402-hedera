@@ -37,10 +37,33 @@
     <pre id="demo-result"></pre>
   </section>
   <script>
+    const RECORDED = [
+      ["Trial paid by vet402, HCS sequence 7", "https://hashscan.io/testnet/transaction/0.0.11697046-1796387589-445943953"],
+      ["Verdict UNPROVEN to ALLOW, HCS sequence 8", "https://hashscan.io/testnet/topic/0.0.11716583"],
+      ["Agent payment after ALLOW, HCS sequence 9", "https://hashscan.io/testnet/transaction/0.0.11728467-1796387603-836558968"],
+    ];
+    function showRecorded(result) {
+      result.textContent = "This host holds no testnet key, so it shows the run recorded on 2026-12-04 instead of sending a new one.\n";
+      const list = document.createElement("ol");
+      for (const [label, href] of RECORDED) {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = href;
+        link.textContent = label;
+        item.appendChild(link);
+        list.appendChild(item);
+      }
+      result.appendChild(list);
+    }
     document.getElementById("try").addEventListener("click", async () => {
       const result = document.getElementById("demo-result");
       const response = await fetch("/api/hedera/demo/run", { method: "POST" });
-      result.textContent = String(response.status) + " " + await response.text();
+      const text = await response.text();
+      if (response.status === 503 || text.includes('"waiting":true')) {
+        showRecorded(result);
+        return;
+      }
+      result.textContent = String(response.status) + " " + text;
     });
   </script>
 </body>
