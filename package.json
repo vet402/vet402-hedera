@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node scripts/test-entry.ts"
+    "test": "node scripts/test-entry.ts",
+    "judge-check:hedera": "node src/judge/check.ts",
+    "serve": "node src/server/serve.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "^4.2.0",

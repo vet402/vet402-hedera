@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vet402 on Hedera</title>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 1rem; line-height: 1.5; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    h1 { font-size: 2rem; line-height: 1.2; }
+    h2 { font-size: 1.35rem; line-height: 1.3; }
+    a { color: #0b57d0; }
+    button { font: inherit; padding: 0.4rem 0.8rem; }
+    #demo-result { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>vet402 on Hedera</h1>
+  <p>For a seller on a chain in the verify-now range, vet402 pays the trial with its own money, the verdict is written to a Hedera HCS topic, and the policy reads that topic before a signature.</p>
+  <h2>What this does</h2>
+  <p>vet402 classifies a payee before a Hedera agent signs. A payee with delivery evidence is ALLOW. A payee with no delivery evidence is UNPROVEN. A payee that took a payment and returned no delivery is BLOCK, and the agent signature count for that call stays at zero.</p>
+  <h2>After ALLOW, the agent pays</h2>
+  <ol>
+    <li>The seller starts as UNPROVEN.</li>
+    <li>vet402 pays the trial with its own money.</li>
+    <li>Delivery raises the verdict to ALLOW.</li>
+    <li>The agent pays after that.</li>
+  </ol>
+  <p><a href="https://hashscan.io/testnet/topic/0.0.11716583">HCS topic on HashScan (testnet)</a></p>
+  <section id="judge">
+    <h2>Judge box</h2>
+    <p>Judge box, 60 seconds. Testnet only.</p>
+    <p><a href="#scene-b">Scene B</a> is a new seller. vet402 pays the trial, the verdict becomes ALLOW, and the agent pays.</p>
+    <p id="scene-b">Scene B stays on this page. The sequence is the trial, then ALLOW, then the agent pays.</p>
+    <p><a href="#scene-c">Scene C</a> is the mirror-node comparison of the same HCS sequence.</p>
+    <p id="scene-c">Scene C reads the same topic on the mirror node and on <a href="https://hashscan.io/testnet/topic/0.0.11716583">HashScan</a>.</p>
+    <p><button id="try" type="button">Try the demo</button></p>
+    <pre id="demo-result"></pre>
+  </section>
+  <script>
+    document.getElementById("try").addEventListener("click", async () => {
+      const result = document.getElementById("demo-result");
+      const response = await fetch("/api/hedera/demo/run", { method: "POST" });
+      result.textContent = String(response.status) + " " + await response.text();
+    });
+  </script>
+</body>
+</html>
