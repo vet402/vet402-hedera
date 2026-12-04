@@ -68,7 +68,7 @@ export type VerifyNowIo = {
   trials: () => TrialNote[];
   noteTrial: (note: TrialNote) => void;
   runTrial: (url: string) => Promise<Delivery>;
-  writeHcs: (message: AuditMessage) => void;
+  writeHcs: (message: AuditMessage) => void | Promise<void>;
   signAgent: () => void;
   save: (id: string, value: VerifyNowResult) => void;
   load: (id: string) => VerifyNowResult | null;
@@ -183,7 +183,7 @@ export async function verifyNow(request: VerifyNowRequest, io: VerifyNowIo): Pro
       io.save(id, pending);
       io.keep(
         (async () => {
-          publish(io, settle(id, request.url, nonce, issuedAt, await trial));
+          await publish(io, settle(id, request.url, nonce, issuedAt, await trial));
         })(),
       );
       return pending;
@@ -191,7 +191,7 @@ export async function verifyNow(request: VerifyNowRequest, io: VerifyNowIo): Pro
     await Promise.race([tracked, io.sleep(PENDING_MS - waited)]);
   }
 
-  return publish(io, settle(id, request.url, nonce, issuedAt, delivery));
+  return await publish(io, settle(id, request.url, nonce, issuedAt, delivery));
 }
 
 export async function runVerifyNow(io: LiveVerifyIo = realLiveIo()): Promise<{ waiting: true }> {
@@ -279,8 +279,8 @@ function settle(
   };
 }
 
-function publish(io: VerifyNowIo, view: SettledTrial): SettledTrial {
-  for (const message of view.hcs) io.writeHcs(message);
+async function publish(io: VerifyNowIo, view: SettledTrial): Promise<SettledTrial> {
+  for (const message of view.hcs) await io.writeHcs(message);
   io.save(view.id, view);
   return view;
 }

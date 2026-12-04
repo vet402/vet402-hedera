@@ -84,7 +84,8 @@ test("the live topic rows equal the mirror rows or the step records waiting", as
     sequence: index + 1,
     message: JSON.stringify(message),
   }));
-  assert.deepEqual(result.rows, expected);
+  assert.deepEqual(result.rows.slice(0, expected.length), expected);
+  assert.ok(result.rows.length >= expected.length);
   assert.equal(result.rows.length, direct.messages.length);
   for (const row of result.rows) {
     const mirror = direct.messages.find((item) => item.sequence_number === row.sequence);

@@ -86,7 +86,20 @@ test("the live topic matches the spec or the step records waiting", async () => 
   assert.equal(result.memo, "vet402 x402 purchase receipts v1");
   assert.equal(result.adminKey, null);
   assert.equal(result.submitKeyPresent, true);
-  assert.equal(result.messageCount, 6);
+  assert.ok(result.messageCount >= 6);
+  const page = (await (
+    await fetch(
+      `https://testnet.mirrornode.hedera.com/api/v1/topics/${result.topicId}/messages?limit=100&order=asc`,
+    )
+  ).json()) as { messages?: Array<{ sequence_number: number; message: string }> };
+  const decoded = (page.messages ?? [])
+    .slice()
+    .sort((left, right) => left.sequence_number - right.sequence_number)
+    .map((row) => Buffer.from(row.message, "base64").toString("utf8"));
+  assert.deepEqual(
+    decoded.slice(0, 6),
+    fixtureMessages(seller).map((message) => JSON.stringify(message)),
+  );
   assert.match(status, new RegExp(`^seq 8 topic ${result.topicId}$`, "m"));
 });
 

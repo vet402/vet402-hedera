@@ -14,8 +14,13 @@ spend A 325669
 seq 8 topic 0.0.11716583
 spend A 13954278
 seq 11b register 0.0.11697046@1796380565.953574041 agent 536 https://hashscan.io/testnet/transaction/0.0.11697046-1796380565-953574041
-seq 10 waiting
 spend B 39316170
 seq 11b feedback 0.0.11697054@1796380605.907348372 https://hashscan.io/testnet/transaction/0.0.11697054-1796380605-907348372
 seq 11 tx 0.0.11697054@1796380605.907348372
 swap 1301 fixed-ALLOW 0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b https://sepolia.uniscan.xyz/tx/0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b
+spend A 124027961
+spend A 308055
+spend A 626746
+spend A 353694
+spend A 626746
+seq 10 waiting
