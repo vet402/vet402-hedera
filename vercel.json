@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "api/live.ts": {
+      "includeFiles": "src/**, public/hedera.html"
+    }
+  },
+  "rewrites": [
+    { "source": "/hedera", "destination": "/api/live?path=/hedera" },
+    { "source": "/api/hedera/verdict", "destination": "/api/live?path=/api/hedera/verdict" },
+    { "source": "/api/hedera/catalog", "destination": "/api/live?path=/api/hedera/catalog" },
+    { "source": "/api/hedera/demo/run", "destination": "/api/live?path=/api/hedera/demo/run" }
+  ]
+}

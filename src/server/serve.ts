@@ -1,12 +1,12 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gate, BootRefused } from "../boot/network.ts";
 import { countThirdParties } from "../catalog/count.ts";
 import { demoRun, type DemoIo } from "../demo/run.ts";
+import { readMirrorAccount } from "../live/mirror.ts";
 import { paidVerdict } from "../verdict/paid.ts";
-
-const PAGE = fileURLToPath(new URL("../../public/hedera.html", import.meta.url));
 
 let lastDemoAt: number | null = null;
 
@@ -15,13 +15,16 @@ export async function dispatch(
   rawUrl: string,
   demo?: DemoIo,
 ): Promise<{ status: number; body: string; contentType: string }> {
+  const refused = refuseForeignNetwork();
+  if (refused !== null) return refused;
+
   const url = new URL(rawUrl, "http://127.0.0.1");
   const path = url.pathname;
 
   if (method === "GET" && path === "/hedera") {
     return {
       status: 200,
-      body: readFileSync(PAGE, "utf8"),
+      body: readHederaPage(),
       contentType: "text/html; charset=utf-8",
     };
   }
@@ -60,9 +63,15 @@ export async function dispatch(
   if (method === "POST" && path === "/api/hedera/demo/run") {
     try {
       const result = await demoRun(demo ?? serverDemoIo());
+      const body =
+        result.status === 429
+          ? "{}"
+          : result.status === 503
+            ? JSON.stringify({ waiting: true })
+            : JSON.stringify(result);
       return {
         status: result.status,
-        body: JSON.stringify(result.status === 429 ? {} : result),
+        body,
         contentType: "application/json; charset=utf-8",
       };
     } catch (error) {
@@ -88,10 +97,11 @@ function serverDemoIo(): DemoIo {
     remember(at: number) {
       lastDemoAt = at;
     },
-    filesExist: () => ({ A: false, B: false }),
-    async mirrorAccount() {
-      throw new Error("mirror read");
+    filesExist() {
+      throw new Error("key file checked");
     },
+    mirrorAccount: readMirrorAccount,
+    canPay: operatorConfigured,
     async submitStage() {
       throw new Error("payment sent");
     },
@@ -101,9 +111,47 @@ function serverDemoIo(): DemoIo {
   };
 }
 
+function operatorConfigured(): boolean {
+  const id = process.env.HEDERA_OPERATOR_ID;
+  const key = process.env.HEDERA_OPERATOR_KEY;
+  return typeof id === "string" && id.length > 0 && typeof key === "string" && key.length > 0;
+}
+
+function refuseForeignNetwork(): { status: number; body: string; contentType: string } | null {
+  try {
+    gate({ HEDERA_NETWORK: process.env.HEDERA_NETWORK });
+  } catch (error) {
+    if (error instanceof BootRefused) {
+      return {
+        status: 403,
+        body: JSON.stringify({ error: "refusing to start" }),
+        contentType: "application/json; charset=utf-8",
+      };
+    }
+    throw error;
+  }
+  return null;
+}
+
+function readHederaPage(): string {
+  const candidates = [
+    fileURLToPath(new URL("../../public/hedera.html", import.meta.url)),
+    join(process.cwd(), "public", "hedera.html"),
+  ];
+  let lastError: unknown;
+  for (const candidate of candidates) {
+    try {
+      return readFileSync(candidate, "utf8");
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
 function isDirectRun(): boolean {
   const entry = process.argv[1];
-  if (entry === undefined) return false;
+  if (entry === undefined || !entry.endsWith("serve.ts")) return false;
   return import.meta.url === pathToFileURL(entry).href;
 }
 

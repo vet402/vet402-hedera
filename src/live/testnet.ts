@@ -3,22 +3,20 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { PrivateKey } from "@hiero-ledger/sdk";
 import { gate } from "../boot/network.ts";
+import { ACCOUNT_MIRROR, readMirrorAccount, type MirrorAccount } from "./mirror.ts";
+
+export { readMirrorAccount, type MirrorAccount };
 
 export const ACCOUNTS = {
   A: "0.0.11697046",
   B: "0.0.11697054",
 } as const;
 
-const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1/accounts/";
+const MIRROR = ACCOUNT_MIRROR;
 const KEY_FILE = {
   A: "testnet_A.json",
   B: "testnet_B.json",
 } as const;
-
-export type MirrorAccount = {
-  found: boolean;
-  balance: bigint | null;
-};
 
 export function testnetKeyPath(which: "A" | "B"): string {
   return join(homedir(), ".vet402-hedera", KEY_FILE[which]);
@@ -50,32 +48,6 @@ export async function accountIsHollow(accountId: string): Promise<boolean> {
   if (!response.ok) throw new Error("mirror unavailable");
   const body = (await response.json()) as { key?: unknown };
   return body.key == null;
-}
-
-export async function readMirrorAccount(accountId: string): Promise<MirrorAccount> {
-  let response: Response;
-  try {
-    response = await fetch(`${MIRROR}${accountId}`);
-  } catch {
-    throw new Error("mirror unavailable");
-  }
-  if (response.status === 404) return { found: false, balance: null };
-  if (!response.ok) throw new Error("mirror unavailable");
-
-  let body: unknown;
-  try {
-    body = await response.json();
-  } catch {
-    throw new Error("mirror unavailable");
-  }
-  if (!body || typeof body !== "object" || !("balance" in body)) {
-    return { found: true, balance: null };
-  }
-  const balance = (body as { balance?: { balance?: unknown } }).balance?.balance;
-  if (typeof balance !== "number" && typeof balance !== "string") {
-    return { found: true, balance: null };
-  }
-  return { found: true, balance: BigInt(balance) };
 }
 
 export async function payerDebit(accountId: string, transactionId: string): Promise<bigint> {

@@ -20,10 +20,12 @@ export type DemoIo = {
   mirrorAccount: (accountId: string) => Promise<DemoAccount>;
   submitStage: (stage: DemoStageName) => Promise<string>;
   openKeyFile: () => void;
+  canPay?: () => boolean;
 };
 
 export type DemoRunResult =
   | { status: 429 }
+  | { status: 503 }
   | {
       status: 200;
       stages: Array<{ stage: DemoStageName; transactionId: string } | { stage: DemoStageName; waiting: true }>;
@@ -37,15 +39,19 @@ export async function demoRun(io: DemoIo): Promise<DemoRunResult> {
   if (last !== null && now - last < MINUTE_MS) return { status: 429 };
   io.remember(now);
 
-  const files = io.filesExist();
-  if (!files.A || !files.B) return waiting();
+  if (io.canPay === undefined) {
+    const files = io.filesExist();
+    if (!files.A || !files.B) return waiting();
+  }
 
   let accounts: DemoAccount[];
   try {
     accounts = await Promise.all(ACCOUNTS.map((accountId) => io.mirrorAccount(accountId)));
   } catch {
+    if (io.canPay !== undefined && !io.canPay()) return { status: 503 };
     return waiting();
   }
+  if (io.canPay !== undefined && !io.canPay()) return { status: 503 };
   if (!accounts.every(payable)) return waiting();
 
   const stages: Array<{ stage: DemoStageName; transactionId: string }> = [];
