@@ -1,4 +1,5 @@
 node_modules/
 .vercel
 state/mainnet_ledger.json
+state/hip336_testnet.json
 
