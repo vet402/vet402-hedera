@@ -29,11 +29,10 @@ export function testnetKeyFilesExist(): { A: boolean; B: boolean } {
   };
 }
 
-export function loadTestnetPrivateKey(which: "A" | "B"): PrivateKey {
-  gate({ HEDERA_NETWORK: process.env.HEDERA_NETWORK });
+export function loadKeyFile(path: string): PrivateKey {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(testnetKeyPath(which), "utf8"));
+    parsed = JSON.parse(readFileSync(path, "utf8"));
   } catch {
     throw new Error("testnet key file is unreadable");
   }
@@ -41,6 +40,11 @@ export function loadTestnetPrivateKey(which: "A" | "B"): PrivateKey {
   if (material === null) throw new Error("testnet key file is unreadable");
   const hex = material.startsWith("0x") ? material.slice(2) : material;
   return PrivateKey.fromStringECDSA(hex);
+}
+
+export function loadTestnetPrivateKey(which: "A" | "B"): PrivateKey {
+  gate({ HEDERA_NETWORK: process.env.HEDERA_NETWORK });
+  return loadKeyFile(testnetKeyPath(which));
 }
 
 export async function accountIsHollow(accountId: string): Promise<boolean> {

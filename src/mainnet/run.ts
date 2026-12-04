@@ -1,3 +1,5 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BootRefused, gate, type BootEnv } from "../boot/network.ts";
 import {
@@ -6,6 +8,7 @@ import {
   MainnetStopped,
   type HbarUsdRate,
 } from "./budget.ts";
+import { OPERATOR_KINDS, runOperatorPath, type OperatorIo } from "./path.ts";
 
 export type RunInput = {
   kind: string;
@@ -42,28 +45,45 @@ export async function runMainnet(input: RunInput): Promise<RunPlan> {
   return { network, payee: quote.payee, hbar: quote.hbar, usd: quote.usd };
 }
 
-export type MainIo = {
-  env: BootEnv;
-  ledgerPath: string;
-  stdout: (chunk: string) => void;
-  stderr: (chunk: string) => void;
+export type MainIo = OperatorIo & {
   execute: () => void | Promise<void>;
 };
 
 export async function main(argv: string[], io: MainIo): Promise<number> {
-  if (!argv.includes("--dry")) {
+  const dry = argv.includes("--dry");
+  const send = argv.includes("--send");
+  if (dry === send) {
     io.stderr("refusing to send\n");
     return 1;
   }
 
   const kind = flag(argv, "--kind");
+  if (kind !== undefined && (OPERATOR_KINDS as readonly string[]).includes(kind)) {
+    try {
+      await runOperatorPath(argv, io);
+    } catch (error) {
+      if (error instanceof MainnetStopped || error instanceof BootRefused) {
+        io.stderr("refusing to send\n");
+        return 1;
+      }
+      throw error;
+    }
+    return 0;
+  }
+
+  if (!dry) {
+    io.stderr("refusing to send\n");
+    return 1;
+  }
+
+  const legacyKind = kind;
   const payee = flag(argv, "--payee");
   const hbar = flag(argv, "--hbar");
   const usdPerHbar = flag(argv, "--rate");
   const source = flag(argv, "--rate-source");
   const at = flag(argv, "--rate-at");
   if (
-    kind === undefined ||
+    legacyKind === undefined ||
     payee === undefined ||
     hbar === undefined ||
     usdPerHbar === undefined ||
@@ -76,7 +96,7 @@ export async function main(argv: string[], io: MainIo): Promise<number> {
 
   try {
     await runMainnet({
-      kind,
+      kind: legacyKind,
       payee,
       hbar,
       rate: { usdPerHbar, source, at },
@@ -111,12 +131,15 @@ function isDirectRun(): boolean {
 }
 
 if (isDirectRun()) {
+  const env = {
+    HEDERA_NETWORK: process.env.HEDERA_NETWORK,
+    VET402_MAINNET_APPROVED: process.env.VET402_MAINNET_APPROVED,
+    VET402_MAINNET_CAP_USD: process.env.VET402_MAINNET_CAP_USD,
+  };
+  const keyFile = (which: "A" | "B") => join(homedir(), ".vet402-hedera", `mainnet_${which}.json`);
+  const { createLiveSdk } = await import("./sdk.ts");
   const code = await main(process.argv.slice(2), {
-    env: {
-      HEDERA_NETWORK: process.env.HEDERA_NETWORK,
-      VET402_MAINNET_APPROVED: process.env.VET402_MAINNET_APPROVED,
-      VET402_MAINNET_CAP_USD: process.env.VET402_MAINNET_CAP_USD,
-    },
+    env,
     ledgerPath: DEFAULT_LEDGER_PATH,
     stdout(chunk) {
       process.stdout.write(chunk);
@@ -127,6 +150,13 @@ if (isDirectRun()) {
     execute() {
       throw new MainnetStopped("send");
     },
+    async fetchText(url) {
+      const response = await fetch(url);
+      return { ok: response.ok, status: response.status, body: await response.text() };
+    },
+    sdk: createLiveSdk(env, keyFile),
+    keyFile,
+    now: () => new Date().toISOString(),
   });
   process.exit(code);
 }

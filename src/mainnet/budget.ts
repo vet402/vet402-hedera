@@ -41,6 +41,7 @@ export type SpendRequest = {
   hbar: string;
   rate: HbarUsdRate;
   ledgerPath: string;
+  knownPayee?: boolean;
 };
 
 export type SpendQuote = {
@@ -83,7 +84,7 @@ export function assessSpend(input: SpendRequest): SpendQuote {
   if (limit.maxUsd !== undefined && usd > limit.maxUsd) throw new MainnetStopped("amount");
 
   const rows = readRows(input.ledgerPath);
-  if (kind === "verdict-purchase" && !paysAccountB(rows, input.payee)) {
+  if (kind === "verdict-purchase" && input.knownPayee !== false && !paysAccountB(rows, input.payee)) {
     throw new MainnetStopped("allowlist");
   }
   const sameKind = rows.filter((row) => row.kind === kind);
@@ -119,6 +120,71 @@ export function commitSpend(input: SpendRequest): SpendQuote {
   mkdirSync(dirname(input.ledgerPath), { recursive: true });
   writeFileSync(input.ledgerPath, `${JSON.stringify({ rows }, null, 2)}\n`);
   return quote;
+}
+
+export function hbarCoveringUsd(usd: string, usdPerHbar: string): string {
+  const target = decimal(usd, "amount");
+  const rate = decimal(usdPerHbar, "rate");
+  if (target <= 0n || rate <= 0n) throw new MainnetStopped("amount");
+  let hbar = (target * SCALE) / rate;
+  if (hbar <= 0n) throw new MainnetStopped("amount");
+  while (multiply(hbar, rate) > target) {
+    hbar -= 1n;
+    if (hbar <= 0n) throw new MainnetStopped("amount");
+  }
+  return formatDecimal(hbar);
+}
+
+export function usdExceeds(left: string, right: string): boolean {
+  return decimal(left, "amount") > decimal(right, "amount");
+}
+
+export function tinybarsOf(hbar: string): string {
+  return decimal(hbar, "amount").toString();
+}
+
+export function usdFromTinycents(tinycents: bigint): string | null {
+  if (tinycents <= 0n) return null;
+  const scaled = tinycents / 100n;
+  if (scaled <= 0n) return null;
+  return formatDecimal(scaled);
+}
+
+export function usdFromEquivalents(centEquivalent: bigint, hbarEquivalent: bigint): string {
+  if (centEquivalent <= 0n || hbarEquivalent <= 0n) throw new MainnetStopped("rate");
+  const scaled = (centEquivalent * 1_000_000n) / hbarEquivalent;
+  if (scaled <= 0n) throw new MainnetStopped("rate");
+  return formatDecimal(scaled);
+}
+
+export type SentRow = {
+  kind: MainnetKind;
+  payer: string;
+  payee: string;
+  hbar: string;
+  usd: string;
+  rate: HbarUsdRate;
+  transactionId: string;
+  mirrorResult: string;
+  topicId?: string;
+};
+
+export function appendSentRow(ledgerPath: string, row: SentRow): void {
+  const rows = readRaw(ledgerPath);
+  const saved: RawRow = {
+    kind: row.kind,
+    payer: row.payer,
+    payee: row.payee,
+    hbar: row.hbar,
+    usd: row.usd,
+    rate: row.rate,
+    transactionId: row.transactionId,
+    mirror: { result: row.mirrorResult },
+  };
+  if (row.topicId !== undefined) saved.topicId = row.topicId;
+  rows.push(saved);
+  mkdirSync(dirname(ledgerPath), { recursive: true });
+  writeFileSync(ledgerPath, `${JSON.stringify({ rows }, null, 2)}\n`);
 }
 
 function kindOf(kind: string): MainnetKind {
