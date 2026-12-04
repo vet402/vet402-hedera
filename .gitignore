@@ -1,3 +1,4 @@
 node_modules/
 .vercel
+state/mainnet_ledger.json
 

@@ -5,15 +5,29 @@ export class BootRefused extends Error {
   }
 }
 
-export function gate(env: { HEDERA_NETWORK?: string }): "testnet" {
-  if (env.HEDERA_NETWORK !== "testnet") {
-    throw new BootRefused();
+export const MAINNET_APPROVED = "2026-12-03";
+export const MAINNET_CAP_USD = "0.90";
+
+export type BootEnv = {
+  HEDERA_NETWORK?: string;
+  VET402_MAINNET_APPROVED?: string;
+  VET402_MAINNET_CAP_USD?: string;
+};
+
+export function gate(env: BootEnv): "testnet" | "mainnet" {
+  if (env.HEDERA_NETWORK === "testnet") return "testnet";
+  if (
+    env.HEDERA_NETWORK === "mainnet" &&
+    env.VET402_MAINNET_APPROVED === MAINNET_APPROVED &&
+    env.VET402_MAINNET_CAP_USD === MAINNET_CAP_USD
+  ) {
+    return "mainnet";
   }
-  return "testnet";
+  throw new BootRefused();
 }
 
 export function startProcess(
-  env: { HEDERA_NETWORK?: string },
+  env: BootEnv,
   effects: {
     createClient: () => void;
     openKeyFile: () => void;

@@ -1,0 +1,192 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { MAINNET_CAP_USD } from "../boot/network.ts";
+
+const SCALE = 100_000_000n;
+
+export const MAINNET_PAYER = "0.0.10968738";
+export const DEFAULT_LEDGER_PATH = "state/mainnet_ledger.json";
+
+const KINDS = [
+  "account-b-create",
+  "usdc-associate",
+  "hcs-topic",
+  "hcs-message",
+  "third-party-check",
+  "verify-now",
+  "verdict-purchase",
+] as const;
+
+export type MainnetKind = (typeof KINDS)[number];
+
+export class MainnetStopped extends Error {
+  readonly reason: "cap" | "allowlist" | "count" | "amount" | "rate" | "send";
+
+  constructor(reason: "cap" | "allowlist" | "count" | "amount" | "rate" | "send") {
+    super("refusing to send");
+    this.name = "MainnetStopped";
+    this.reason = reason;
+  }
+}
+
+export type HbarUsdRate = {
+  usdPerHbar: string;
+  source: string;
+  at: string;
+};
+
+export type SpendRequest = {
+  kind: string;
+  payee: string;
+  hbar: string;
+  rate: HbarUsdRate;
+  ledgerPath: string;
+};
+
+export type SpendQuote = {
+  kind: MainnetKind;
+  payer: typeof MAINNET_PAYER;
+  payee: string;
+  hbar: string;
+  usd: string;
+  rate: HbarUsdRate;
+};
+
+type Limit = {
+  count: number;
+  maxUsd?: bigint;
+  maxKindUsd?: bigint;
+  hbar?: bigint;
+};
+
+const LIMITS: Record<MainnetKind, Limit> = {
+  "account-b-create": { count: 1, maxUsd: decimal("0.05", "amount") },
+  "usdc-associate": { count: 2, maxUsd: decimal("0.05", "amount") },
+  "hcs-topic": { count: 1, maxUsd: decimal("0.01", "amount") },
+  "hcs-message": { count: 250, maxUsd: decimal("0.0008", "amount") },
+  "third-party-check": { count: 1, maxUsd: decimal("0.10", "amount") },
+  "verify-now": { count: 2, maxUsd: decimal("0.05", "amount"), maxKindUsd: decimal("0.10", "amount") },
+  "verdict-purchase": { count: 5, hbar: decimal("0.5", "amount") },
+};
+
+const CAP = decimal(MAINNET_CAP_USD, "cap");
+
+export function assessSpend(input: SpendRequest): SpendQuote {
+  const kind = kindOf(input.kind);
+  if (input.payee.trim() === "") throw new MainnetStopped("allowlist");
+  const rate = rateOf(input.rate);
+  const hbar = decimal(input.hbar, "amount");
+  if (hbar <= 0n) throw new MainnetStopped("amount");
+  const usd = multiply(hbar, rate.units);
+  const limit = LIMITS[kind];
+  if (limit.hbar !== undefined && hbar !== limit.hbar) throw new MainnetStopped("amount");
+  if (limit.maxUsd !== undefined && usd > limit.maxUsd) throw new MainnetStopped("amount");
+
+  const rows = readRows(input.ledgerPath);
+  if (kind === "verdict-purchase" && !paysAccountB(rows, input.payee)) {
+    throw new MainnetStopped("allowlist");
+  }
+  const sameKind = rows.filter((row) => row.kind === kind);
+  if (sameKind.length >= limit.count) throw new MainnetStopped("count");
+  if (limit.maxKindUsd !== undefined) {
+    const kindSpent = sameKind.reduce((sum, row) => sum + row.usd, 0n);
+    if (kindSpent + usd > limit.maxKindUsd) throw new MainnetStopped("amount");
+  }
+  const spent = rows.reduce((sum, row) => sum + row.usd, 0n);
+  if (spent + usd > CAP) throw new MainnetStopped("cap");
+
+  return {
+    kind,
+    payer: MAINNET_PAYER,
+    payee: input.payee,
+    hbar: input.hbar,
+    usd: formatDecimal(usd),
+    rate: { usdPerHbar: input.rate.usdPerHbar, source: input.rate.source, at: input.rate.at },
+  };
+}
+
+export function commitSpend(input: SpendRequest): SpendQuote {
+  const quote = assessSpend(input);
+  const rows = readRaw(input.ledgerPath);
+  rows.push({
+    kind: quote.kind,
+    payer: quote.payer,
+    payee: quote.payee,
+    hbar: quote.hbar,
+    usd: quote.usd,
+    rate: quote.rate,
+  });
+  mkdirSync(dirname(input.ledgerPath), { recursive: true });
+  writeFileSync(input.ledgerPath, `${JSON.stringify({ rows }, null, 2)}\n`);
+  return quote;
+}
+
+function kindOf(kind: string): MainnetKind {
+  if ((KINDS as readonly string[]).includes(kind)) return kind as MainnetKind;
+  throw new MainnetStopped("allowlist");
+}
+
+function rateOf(rate: HbarUsdRate): { units: bigint } {
+  if (typeof rate.source !== "string" || rate.source.trim() === "") throw new MainnetStopped("rate");
+  if (typeof rate.at !== "string" || rate.at.trim() === "") throw new MainnetStopped("rate");
+  const units = decimal(rate.usdPerHbar, "rate");
+  if (units <= 0n) throw new MainnetStopped("rate");
+  return { units };
+}
+
+function paysAccountB(rows: Array<{ kind: string; payee: string }>, payee: string): boolean {
+  const created = rows.filter((row) => row.kind === "account-b-create");
+  return created.length === 1 && created[0].payee === payee;
+}
+
+type RawRow = Record<string, unknown>;
+
+function readRaw(path: string): RawRow[] {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch (error) {
+    if (isEnoent(error)) return [];
+    throw new MainnetStopped("cap");
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new MainnetStopped("cap");
+  }
+  if (!parsed || typeof parsed !== "object" || !("rows" in parsed) || !Array.isArray((parsed as { rows?: unknown }).rows)) {
+    throw new MainnetStopped("cap");
+  }
+  return (parsed as { rows: RawRow[] }).rows;
+}
+
+function readRows(path: string): Array<{ kind: string; payee: string; usd: bigint }> {
+  return readRaw(path).map((row) => {
+    if (typeof row.kind !== "string" || typeof row.payee !== "string" || typeof row.usd !== "string") {
+      throw new MainnetStopped("cap");
+    }
+    return { kind: row.kind, payee: row.payee, usd: decimal(row.usd, "cap") };
+  });
+}
+
+function decimal(value: string, reason: "cap" | "amount" | "rate"): bigint {
+  if (typeof value !== "string" || !/^\d+(\.\d{1,8})?$/.test(value)) throw new MainnetStopped(reason);
+  const [whole, frac = ""] = value.split(".");
+  const padded = `${frac}00000000`.slice(0, 8);
+  return BigInt(whole) * SCALE + BigInt(padded);
+}
+
+function formatDecimal(value: bigint): string {
+  const whole = value / SCALE;
+  const frac = (value % SCALE).toString().padStart(8, "0");
+  return `${whole.toString()}.${frac}`;
+}
+
+function multiply(hbar: bigint, rate: bigint): bigint {
+  return (hbar * rate + SCALE - 1n) / SCALE;
+}
+
+function isEnoent(error: unknown): boolean {
+  return Boolean(error) && typeof error === "object" && "code" in error && (error as { code?: unknown }).code === "ENOENT";
+}

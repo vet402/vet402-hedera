@@ -1,0 +1,132 @@
+import { pathToFileURL } from "node:url";
+import { BootRefused, gate, type BootEnv } from "../boot/network.ts";
+import {
+  assessSpend,
+  DEFAULT_LEDGER_PATH,
+  MainnetStopped,
+  type HbarUsdRate,
+} from "./budget.ts";
+
+export type RunInput = {
+  kind: string;
+  payee: string;
+  hbar: string;
+  rate: HbarUsdRate;
+  env: BootEnv;
+  dry: boolean;
+  ledgerPath: string;
+  execute: () => void | Promise<void>;
+  stdout: (line: string) => void;
+};
+
+export type RunPlan = {
+  network: "mainnet";
+  payee: string;
+  hbar: string;
+  usd: string;
+};
+
+export async function runMainnet(input: RunInput): Promise<RunPlan> {
+  const network = gate(input.env);
+  if (network !== "mainnet") throw new MainnetStopped("allowlist");
+  if (!input.dry) throw new MainnetStopped("send");
+
+  const quote = assessSpend({
+    kind: input.kind,
+    payee: input.payee,
+    hbar: input.hbar,
+    rate: input.rate,
+    ledgerPath: input.ledgerPath,
+  });
+  input.stdout(`network: ${network}\npayee: ${quote.payee}\namount: ${quote.hbar} HBAR (${quote.usd} USD)\n`);
+  return { network, payee: quote.payee, hbar: quote.hbar, usd: quote.usd };
+}
+
+export type MainIo = {
+  env: BootEnv;
+  ledgerPath: string;
+  stdout: (chunk: string) => void;
+  stderr: (chunk: string) => void;
+  execute: () => void | Promise<void>;
+};
+
+export async function main(argv: string[], io: MainIo): Promise<number> {
+  if (!argv.includes("--dry")) {
+    io.stderr("refusing to send\n");
+    return 1;
+  }
+
+  const kind = flag(argv, "--kind");
+  const payee = flag(argv, "--payee");
+  const hbar = flag(argv, "--hbar");
+  const usdPerHbar = flag(argv, "--rate");
+  const source = flag(argv, "--rate-source");
+  const at = flag(argv, "--rate-at");
+  if (
+    kind === undefined ||
+    payee === undefined ||
+    hbar === undefined ||
+    usdPerHbar === undefined ||
+    source === undefined ||
+    at === undefined
+  ) {
+    io.stderr("refusing to send\n");
+    return 1;
+  }
+
+  try {
+    await runMainnet({
+      kind,
+      payee,
+      hbar,
+      rate: { usdPerHbar, source, at },
+      env: io.env,
+      dry: true,
+      ledgerPath: io.ledgerPath,
+      execute: io.execute,
+      stdout: io.stdout,
+    });
+  } catch (error) {
+    if (error instanceof MainnetStopped || error instanceof BootRefused) {
+      io.stderr("refusing to send\n");
+      return 1;
+    }
+    throw error;
+  }
+  return 0;
+}
+
+function flag(argv: string[], name: string): string | undefined {
+  const index = argv.indexOf(name);
+  if (index < 0) return undefined;
+  const value = argv[index + 1];
+  if (value === undefined || value.startsWith("--")) return undefined;
+  return value;
+}
+
+function isDirectRun(): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined) return false;
+  return import.meta.url === pathToFileURL(entry).href;
+}
+
+if (isDirectRun()) {
+  const code = await main(process.argv.slice(2), {
+    env: {
+      HEDERA_NETWORK: process.env.HEDERA_NETWORK,
+      VET402_MAINNET_APPROVED: process.env.VET402_MAINNET_APPROVED,
+      VET402_MAINNET_CAP_USD: process.env.VET402_MAINNET_CAP_USD,
+    },
+    ledgerPath: DEFAULT_LEDGER_PATH,
+    stdout(chunk) {
+      process.stdout.write(chunk);
+    },
+    stderr(chunk) {
+      process.stderr.write(chunk);
+    },
+    execute() {
+      throw new MainnetStopped("send");
+    },
+  });
+  process.exit(code);
+}
