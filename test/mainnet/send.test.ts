@@ -149,7 +149,7 @@ const DRY: Record<string, { args: string[]; out: string }> = {
       "network: mainnet",
       "kind: hcs_topic",
       "payee: new topic",
-      "amount: 0.20000000 HBAR (0.01000000 USD)",
+      "amount: 0.40000000 HBAR (0.02000000 USD)",
       "spent: 0.00000000 USD",
       "remaining: 0.90000000 USD",
       "rate: 0.05000000 USD/HBAR",
@@ -166,7 +166,7 @@ const DRY: Record<string, { args: string[]; out: string }> = {
       "network: mainnet",
       "kind: hcs_message",
       "payee: ledger topic",
-      "amount: 0.01600000 HBAR (0.00080000 USD)",
+      "amount: 0.04000000 HBAR (0.00200000 USD)",
       "spent: 0.00000000 USD",
       "remaining: 0.90000000 USD",
       "rate: 0.05000000 USD/HBAR",
@@ -262,7 +262,8 @@ test("--send does not call execute when the cap, the allowlist, the approval, or
     const before = item.ledger ? readFileSync(place.ledgerPath, "utf8") : "";
     const code = await main(item.args, harness.io);
     assert.equal(code, 1, item.name);
-    assert.equal(harness.text().err, "refusing to send\n", item.name);
+    const expectedErr = item.name === "approval" ? "refusing to send\n" : `refusing to send: ${item.name}\n`;
+    assert.equal(harness.text().err, expectedErr, item.name);
     assert.deepEqual(seen.calls, [], item.name);
     if (item.ledger) assert.equal(readFileSync(place.ledgerPath, "utf8"), before, item.name);
   }
@@ -478,7 +479,7 @@ test("two mirror successes still fill the associate count without rewriting the 
   });
   const code = await main(["--dry", "--kind", "associate_usdc", "--account", "A", "--rate-url", RATE_URL], harness.io);
   assert.equal(code, 1);
-  assert.equal(harness.text().err, "refusing to send\n");
+  assert.equal(harness.text().err, "refusing to send: count\n");
   assert.equal(readFileSync(place.ledgerPath, "utf8"), body);
   assert.deepEqual(seen.calls, []);
 });
@@ -504,7 +505,7 @@ test("a send stops when actual fees plus the estimate pass $0.90 and does not ca
   const harness = io(place, seen);
   const code = await main(["--send", "--kind", "create_b", "--rate-url", RATE_URL], harness.io);
   assert.equal(code, 1);
-  assert.equal(harness.text().err, "refusing to send\n");
+  assert.equal(harness.text().err, "refusing to send: cap\n");
   assert.deepEqual(seen.calls, []);
   assert.equal(readFileSync(place.ledgerPath, "utf8"), body);
 });

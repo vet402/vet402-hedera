@@ -65,7 +65,7 @@ test("--dry prints the payee, the amount, and the network, and does not call exe
   assert.equal(out, "network: mainnet\npayee: 0.0.200\namount: 0.05 HBAR (0.05000000 USD)\n");
 });
 
-test("--kind selects the payee class, so a topic above $0.01 stops before execute", async () => {
+test("--kind selects the payee class, so a topic above $0.02 stops before execute", async () => {
   const seen = spy();
   let err = "";
   const code = await main(
@@ -76,7 +76,7 @@ test("--kind selects the payee class, so a topic above $0.01 stops before execut
       "--payee",
       "0.0.topic",
       "--hbar",
-      "0.02",
+      "0.03",
       "--rate",
       "1.00",
       "--rate-source",

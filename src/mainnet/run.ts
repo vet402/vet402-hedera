@@ -63,7 +63,8 @@ export async function main(argv: string[], io: MainIo): Promise<number> {
       await runOperatorPath(argv, io);
     } catch (error) {
       if (error instanceof MainnetStopped || error instanceof BootRefused) {
-        io.stderr("refusing to send\n");
+        const reason = error instanceof MainnetStopped ? `: ${error.reason}` : "";
+        io.stderr(`refusing to send${reason}\n`);
         return 1;
       }
       throw error;

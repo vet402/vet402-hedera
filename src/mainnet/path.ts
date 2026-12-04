@@ -33,8 +33,8 @@ const BUDGET_KIND = {
 const CEILING_USD = {
   create_b: "0.05",
   associate_usdc: "0.07",
-  hcs_topic: "0.01",
-  hcs_message: "0.0008",
+  hcs_topic: "0.02",
+  hcs_message: "0.002",
   verdict_buy: "0.027",
 } as const;
 

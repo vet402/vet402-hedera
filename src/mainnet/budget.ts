@@ -69,8 +69,8 @@ type Limit = {
 const LIMITS: Record<MainnetKind, Limit> = {
   "account-b-create": { count: 1, maxUsd: decimal("0.05", "amount") },
   "usdc-associate": { count: 2, maxUsd: decimal("0.07", "amount") },
-  "hcs-topic": { count: 1, maxUsd: decimal("0.01", "amount") },
-  "hcs-message": { count: 250, maxUsd: decimal("0.0008", "amount") },
+  "hcs-topic": { count: 1, maxUsd: decimal("0.02", "amount") },
+  "hcs-message": { count: 250, maxUsd: decimal("0.002", "amount") },
   "third-party-check": { count: 1, maxUsd: decimal("0.10", "amount") },
   "verify-now": { count: 2, maxUsd: decimal("0.05", "amount"), maxKindUsd: decimal("0.10", "amount") },
   "verdict-purchase": { count: 5, hbar: decimal("0.5", "amount") },
