@@ -35,3 +35,5 @@ The marks that separate these rows from the six fixture messages are `"fixture":
 ## Check
 
 The runMirrorVerify rows match the expected sequence that includes the messages this run sent. auditRowsMatch is true.
+
+Unichain Sepolia (chainId 1301) swap after the live HCS verdict on topic 0.0.11716583 sequence 8 (fixture false, ALLOW): native ETH to USDC, 0.001 ETH, receipt status 1, tx 0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a https://sepolia.uniscan.xyz/tx/0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a

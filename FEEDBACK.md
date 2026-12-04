@@ -17,3 +17,5 @@ On 2026-12-04 at 19:20 JST, `POST /quote` on Unichain Sepolia returned HTTP 200.
 Base Sepolia did not return a quote. That upstream timeout is why the chain stays fixed on Unichain Sepolia. The swap is built here and is not sent. Sending it remains a separate decision.
 
 Sent on Unichain Sepolia (chainId 1301) after a fixed demo-seller dependency returned ALLOW: native ETH to USDC, 0.001 ETH, tx 0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b https://sepolia.uniscan.xyz/tx/0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b
+
+Sent on Unichain Sepolia (chainId 1301) after live HCS topic 0.0.11716583 sequence 8 returned ALLOW with fixture false: native ETH to USDC, 0.001 ETH, receipt status 1, tx 0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a https://sepolia.uniscan.xyz/tx/0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a
