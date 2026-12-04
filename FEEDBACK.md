@@ -4,7 +4,7 @@ Form: https://developers.uniswap.org/hackathon-feedback
 
 ## Calls
 
-This integration uses `https://trade-api.gateway.uniswap.org/v1` and sends the API key in the `x-api-key` header. The key comes from the environment variable `UNISWAP_API_KEY`. After the Hedera payee verdict is ALLOW, the calls run in this order: `POST /check_approval`, `POST /quote`, `POST /swap`. The approval transaction and the swap transaction are assembled from those responses and left unsigned. This change does not submit a swap.
+This integration uses `https://trade-api.gateway.uniswap.org/v1` and sends the API key in the `x-api-key` header. The key comes from the environment variable `UNISWAP_API_KEY`. After the Hedera payee verdict is ALLOW, the calls run in this order: `POST /check_approval`, `POST /quote`, `POST /swap`. The approval transaction and the swap transaction are assembled from those responses and left unsigned. `payWithAnyToken` does not submit a swap. The script `scripts/uniswap-swap-testnet.ts` signs and sends it on testnet.
 
 ## Chain and result
 
@@ -14,7 +14,7 @@ On 2026-12-04 at 19:20 JST, `POST /quote` on Unichain Sepolia returned HTTP 200.
 
 ## Where it stuck
 
-Base Sepolia did not return a quote. That upstream timeout is why the chain stays fixed on Unichain Sepolia. The swap is built here and is not sent. Sending it remains a separate decision.
+Base Sepolia did not return a quote. That upstream timeout is why the chain stays fixed on Unichain Sepolia. `payWithAnyToken` builds the swap and does not send it. The two testnet swaps below were sent by `scripts/uniswap-swap-testnet.ts`.
 
 Sent on Unichain Sepolia (chainId 1301) after a fixed demo-seller dependency returned ALLOW: native ETH to USDC, 0.001 ETH, tx 0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b https://sepolia.uniscan.xyz/tx/0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b
 
