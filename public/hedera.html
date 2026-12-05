@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>vet402 on Hedera</title>
   <style>
-    body { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 1rem; line-height: 1.5; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    body { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 1rem; line-height: 1.5; max-width: 70rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
     h1 { font-size: 2rem; line-height: 1.2; }
     h2 { font-size: 1.35rem; line-height: 1.3; }
     a { color: #0b57d0; }
     button { font: inherit; padding: 0.4rem 0.8rem; }
     #demo-result { white-space: pre-wrap; }
+    #topic-log { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #ccc; text-align: left; padding: 0.35rem 0.45rem; vertical-align: top; }
   </style>
 </head>
 <body>
@@ -35,6 +38,11 @@
     <p id="scene-c">Scene C reads the same topic on the mirror node and on <a href="https://hashscan.io/testnet/topic/0.0.11716583">HashScan</a>.</p>
     <p><button id="try" type="button">Try the demo</button></p>
     <pre id="demo-result"></pre>
+  </section>
+  <section id="topic-log">
+    <h2>HCS messages</h2>
+    <p id="topic-note"></p>
+    <div id="topic-table"></div>
   </section>
   <script>
     const RECORDED = [
@@ -65,6 +73,146 @@
       }
       result.textContent = String(response.status) + " " + text;
     });
+
+    const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11716583/messages?limit=25";
+
+    function cell(text) {
+      const item = document.createElement("td");
+      item.textContent = text;
+      return item;
+    }
+
+    function sequenceOf(row) {
+      const value = row.sequence_number;
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 1) return 0;
+      return value;
+    }
+
+    function consensusText(stamp) {
+      if (typeof stamp !== "string" || !/^\d+\.\d+$/.test(stamp)) return "";
+      const parts = stamp.split(".");
+      const seconds = Number(parts[0]);
+      const nanos = Number(parts[1].slice(0, 9).padEnd(9, "0"));
+      if (!Number.isFinite(seconds) || !Number.isFinite(nanos)) return "";
+      const iso = new Date(seconds * 1000 + Math.floor(nanos / 1e6)).toISOString();
+      return iso.slice(0, 23).replace("T", " ") + " UTC";
+    }
+
+    function decodePayload(raw) {
+      if (typeof raw !== "string") return null;
+      let binary;
+      try {
+        binary = atob(raw);
+      } catch {
+        return null;
+      }
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+      try {
+        const parsed = JSON.parse(new TextDecoder().decode(bytes));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function field(value) {
+      return typeof value === "string" ? value : "";
+    }
+
+    function summary(message) {
+      if (message.kind === "verdict") return field(message.from) + " to " + field(message.to);
+      if (message.kind === "purchase") return "paid_by " + field(message.paid_by);
+      if (message.kind === "refusal") return field(message.refusal);
+      if (message.kind === "policy_changed") return field(message.policy_change);
+      if (message.kind === "daily_root") return field(message.daily_root);
+      if (message.kind === "budget_reached") return field(message.cap);
+      return "";
+    }
+
+    function messageHref(row) {
+      const id = row.chunk_info && row.chunk_info.initial_transaction_id;
+      const account = id && typeof id.account_id === "string" && /^0\.0\.\d+$/.test(id.account_id) ? id.account_id : "";
+      const start = id && typeof id.transaction_valid_start === "string" ? /^(\d+)\.(\d+)$/.exec(id.transaction_valid_start) : null;
+      if (account && start) {
+        return "https://hashscan.io/testnet/transaction/" + account + "-" + start[1] + "-" + start[2] + "/message";
+      }
+      if (typeof row.consensus_timestamp === "string" && /^\d+\.\d+$/.test(row.consensus_timestamp)) {
+        return "https://hashscan.io/testnet/transaction/" + row.consensus_timestamp + "/message";
+      }
+      return "https://hashscan.io/testnet/topic/0.0.11716583/messages";
+    }
+
+    function renderTopic(messages) {
+      const decoded = messages.slice().sort((left, right) => sequenceOf(left) - sequenceOf(right)).map((row) => {
+        const sequence = sequenceOf(row);
+        const when = consensusText(row.consensus_timestamp);
+        const payload = decodePayload(row.message);
+        if (!sequence || !when || !payload) throw new Error("mirror");
+        return { sequence, when, payload, href: messageHref(row) };
+      });
+      const days = [7, 8, 9].map((sequence) => {
+        const row = decoded.find((item) => item.sequence === sequence);
+        return row ? row.when.slice(0, 10) : "";
+      });
+      const note = document.getElementById("topic-note");
+      if (days.every((day) => /^\d{4}-\d{2}-\d{2}$/.test(day))) {
+        const unique = [];
+        for (const day of days) {
+          if (!unique.includes(day)) unique.push(day);
+        }
+        note.textContent = "Sequences 1-6 are test fixtures. Sequences 7-9 are the live testnet run on " + unique.join(" and ") + ".";
+      } else {
+        note.textContent = "Sequences 1-6 are test fixtures.";
+      }
+      const table = document.createElement("table");
+      const headRow = document.createElement("tr");
+      for (const label of ["Sequence", "Consensus time (UTC)", "Kind", "Summary", "HashScan", "Note"]) {
+        const head = document.createElement("th");
+        head.textContent = label;
+        headRow.appendChild(head);
+      }
+      const head = document.createElement("thead");
+      head.appendChild(headRow);
+      table.appendChild(head);
+      const body = document.createElement("tbody");
+      for (const row of decoded) {
+        const line = document.createElement("tr");
+        line.appendChild(cell(String(row.sequence)));
+        line.appendChild(cell(row.when));
+        line.appendChild(cell(field(row.payload.kind)));
+        line.appendChild(cell(summary(row.payload)));
+        const linkCell = document.createElement("td");
+        const link = document.createElement("a");
+        link.href = row.href;
+        link.textContent = "HashScan";
+        linkCell.appendChild(link);
+        line.appendChild(linkCell);
+        line.appendChild(cell(row.sequence <= 6 ? "test fixture" : ""));
+        body.appendChild(line);
+      }
+      table.appendChild(body);
+      const host = document.getElementById("topic-table");
+      host.textContent = "";
+      host.appendChild(table);
+    }
+
+    async function loadTopic() {
+      const host = document.getElementById("topic-table");
+      try {
+        const response = await fetch(MIRROR, { signal: AbortSignal.timeout(5000) });
+        if (!response.ok) throw new Error("mirror");
+        const body = await response.json();
+        if (!body || !Array.isArray(body.messages) || body.messages.length === 0) throw new Error("mirror");
+        renderTopic(body.messages);
+      } catch {
+        document.getElementById("topic-note").textContent = "";
+        showRecorded(host);
+      }
+    }
+
+    loadTopic();
   </script>
 </body>
 </html>

@@ -240,6 +240,14 @@ test("an unpaid verdict request returns HTTP 402 and the page omits Scene A", as
   assert.match(page.body, /hashscan\.io\/testnet/);
   assert.match(page.body, /id="try"/);
   assert.match(page.body, /agent pays/);
+  assert.match(
+    page.body,
+    /https:\/\/testnet\.mirrornode\.hedera\.com\/api\/v1\/topics\/0\.0\.11716583\/messages\?limit=25/,
+  );
+  assert.match(page.body, /test fixture/);
+  assert.match(page.body, /https:\/\/hashscan\.io\/testnet\/transaction\/0\.0\.11697046-1796387589-445943953/);
+  assert.match(page.body, /https:\/\/hashscan\.io\/testnet\/topic\/0\.0\.11716583/);
+  assert.match(page.body, /https:\/\/hashscan\.io\/testnet\/transaction\/0\.0\.11728467-1796387603-836558968/);
 });
 
 test("the demo route accepts one call per minute and does not open a key", async () => {
