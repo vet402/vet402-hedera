@@ -24,5 +24,7 @@ spend A 626746
 spend A 353694
 spend A 626746
 spend B 27715110
+spend A 112019714
+agentkit create D 0.0.11741254 via 0.0.11697046-1796453306-819677508 https://hashscan.io/testnet/transaction/0.0.11697046-1796453306-819677508
 seq 11b feedback 0.0.11697054@1796452723.946239306 https://hashscan.io/testnet/transaction/0.0.11697054-1796452723-946239306
 seq 10 waiting
