@@ -4,7 +4,7 @@ Form: https://developers.uniswap.org/hackathon-feedback
 
 ## Calls
 
-This integration uses `https://trade-api.gateway.uniswap.org/v1` and sends the API key in the `x-api-key` header. The key comes from the environment variable `UNISWAP_API_KEY`. After the Hedera payee verdict is ALLOW, the calls run in this order: `POST /check_approval`, `POST /quote`, `POST /swap`. The approval transaction and the swap transaction are assembled from those responses and left unsigned. `payWithAnyToken` does not submit a swap. The script `scripts/uniswap-swap-testnet.ts` signs and sends it on testnet.
+This integration uses `https://trade-api.gateway.uniswap.org/v1` and sends the API key in the `x-api-key` header. The key comes from the environment variable `UNISWAP_API_KEY`. After the Hedera payee verdict is ALLOW, the calls run in this order: `POST /check_approval`, `POST /quote`, `POST /swap`. The approval transaction and the swap transaction are assembled from those responses and left unsigned. `payWithAnyToken` does not submit a swap. `scripts/uniswap-base-mainnet.ts` did send the Base mainnet swap and the x402 payment. The hashes are in the Base mainnet run section below. The script `scripts/uniswap-swap-testnet.ts` signs and sends it on testnet.
 
 ## Chain and result
 
