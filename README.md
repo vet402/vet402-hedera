@@ -43,7 +43,7 @@ curl -sS http://127.0.0.1:8787/hedera
 
 The unpaid GET returns HTTP 402 and an x402 `accepts` body. `payTo` is `0.0.11697046` and `maxAmountRequired` is `100000`. The body note says `payment acceptance is not live on this public host` (`src/server/serve.ts` lines 12-25 and 46-66). `POST /api/hedera/demo/run` returns HTTP 503 when `HEDERA_OPERATOR_ID` or `HEDERA_OPERATOR_KEY` is unset (`src/demo/run.ts` lines 51-52, `src/server/serve.ts` lines 120-123).
 
-On 2026-12-05, Node 24 running `HEDERA_NETWORK=testnet npm test` in this worktree reported 164 pass and 0 fail. `npm run -s judge-check:hedera` prints `judge-check:hedera pass` and does not need a key.
+On 2026-12-05, Node 24 running `HEDERA_NETWORK=testnet npm test` in this worktree reported 165 pass and 0 fail. `npm run -s judge-check:hedera` prints `judge-check:hedera pass` and does not need a key.
 
 The Uniswap v4 hook tests need the submodules: `git submodule update --init --recursive`, then `cd contracts && forge test`. On 2026-12-05 that reported 6 passed and 0 failed.
 
