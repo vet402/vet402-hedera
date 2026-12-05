@@ -23,4 +23,6 @@ spend A 308055
 spend A 626746
 spend A 353694
 spend A 626746
+spend B 27715110
+seq 11b feedback 0.0.11697054@1796452723.946239306 https://hashscan.io/testnet/transaction/0.0.11697054-1796452723-946239306
 seq 10 waiting
