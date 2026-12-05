@@ -7,11 +7,14 @@ import {
   REPUTATION_CONTRACT,
   feedbackRolesReady,
   implementationAbi,
+  DELIVERY_SCORE_RULE,
+  FEEDBACK_URI,
   inspectFeedbackInput,
   publishedContractsMatch,
   readVerifiedReputationAbi,
   reputationAbiAligns,
   runFeedback,
+  scoreFromDelivery,
   type FeedbackInput,
   type FeedbackIo,
 } from "../../src/erc8004/feedback.ts";
@@ -97,6 +100,38 @@ test("a feedback input must fit giveFeedback before any transaction", () => {
   assert.throws(
     () => inspectFeedbackInput(validInput({ clientAddress: "0x0000000000000000000000000000000000000002" })),
     /Client mismatch/,
+  );
+});
+
+test("a delivery score is 100 only when the purchase was delivered and the verdict is ALLOW", () => {
+  assert.equal(
+    DELIVERY_SCORE_RULE,
+    "If delivered is true and the verdict is ALLOW, the score is 100. If delivered is false, the score is 0. Any other result scores 50.",
+  );
+  assert.equal(scoreFromDelivery(true, "ALLOW"), 100);
+  assert.equal(scoreFromDelivery(false, "ALLOW"), 0);
+  assert.equal(scoreFromDelivery(false, "BLOCK"), 0);
+  assert.equal(scoreFromDelivery(true, "BLOCK"), 50);
+  assert.equal(scoreFromDelivery(true, "UNPROVEN"), 50);
+});
+
+test("the delivery JSON states the same score rule as the code", () => {
+  const body = JSON.parse(readFileSync("docs/agentic-markets-2026/erc8004/feedback-delivery.json", "utf8")) as {
+    agentId: number;
+    score: number;
+    scoreRule: string;
+    purchase: { message: { delivered: boolean } };
+    verdict: { message: { to: string } };
+  };
+  assert.equal(body.agentId, 536);
+  assert.equal(body.scoreRule, DELIVERY_SCORE_RULE);
+  assert.equal(body.score, scoreFromDelivery(body.purchase.message.delivered, body.verdict.message.to));
+});
+
+test("the feedback URI is the raw delivery JSON on main", () => {
+  assert.equal(
+    FEEDBACK_URI,
+    "https://raw.githubusercontent.com/vet402/vet402-hedera/main/docs/agentic-markets-2026/erc8004/feedback-delivery.json",
   );
 });
 

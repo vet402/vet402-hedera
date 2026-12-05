@@ -28,6 +28,20 @@ const MIN_AUTH_BYTES = 289;
 const BALANCE_OF = "70a08231";
 const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
 const HASHSCAN_VERIFIER = "https://sourcify.dev/server/v2/contract/296/";
+const DELIVERY_TOPIC = "0.0.11716583";
+const GET_LAST_INDEX = "f2d81759";
+
+export const DELIVERY_SCORE_RULE =
+  "If delivered is true and the verdict is ALLOW, the score is 100. If delivered is false, the score is 0. Any other result scores 50.";
+
+export const FEEDBACK_URI =
+  "https://raw.githubusercontent.com/vet402/vet402-hedera/main/docs/agentic-markets-2026/erc8004/feedback-delivery.json";
+
+export function scoreFromDelivery(delivered: boolean, verdict: string): number {
+  if (delivered === false) return 0;
+  if (delivered === true && verdict === "ALLOW") return 100;
+  return 50;
+}
 
 export type PublishedContract = {
   contractId: string;
@@ -227,7 +241,7 @@ async function feedbackCanBeSubmitted(): Promise<boolean> {
   return ownedA === 0n || ownedB === 0n;
 }
 
-async function submitPreparedFeedback(): Promise<string> {
+export async function submitPreparedFeedback(): Promise<string> {
   gate({ HEDERA_NETWORK: process.env.HEDERA_NETWORK });
   const registered = await runRegister(liveRegisterIo(IDENTITY_CONTRACT));
   if ("waiting" in registered) throw new Error("register waiting");
@@ -238,46 +252,78 @@ async function submitPreparedFeedback(): Promise<string> {
   if (evmB === null) throw new Error("mirror unavailable");
   const clientAddress = `0x${evmB}`;
   const tag = `0x${"11".repeat(32)}`;
+  const lastIndex = await feedbackLastIndex(registered.agentId, clientAddress);
+  if (lastIndex >= 2n) throw new Error("feedback already stored");
+  const indexLimit = lastIndex + 1n;
   const auth = signFeedbackAuth(ownerKey, {
     agentId: registered.agentId,
     clientAddress,
-    indexLimit: 1n,
+    indexLimit,
     expiry: 2_000_000_000n,
     chainId: TESTNET_CHAIN_ID,
     registry: IDENTITY_CONTRACT.evmAddress,
     signerAddress: signer,
   });
+  const score = await readDeliveryScore();
   const input = {
     agentId: registered.agentId,
     clientAddress,
-    score: 80,
+    score,
     tag1: tag,
     tag2: tag,
-    feedbackUri: "https://vet402.example/feedback/seq11",
+    feedbackUri: FEEDBACK_URI,
     feedbackHash: tag,
     feedbackAuth: `0x${Buffer.from(auth).toString("hex")}`,
   };
   inspectFeedbackInput(input);
-  if ((await feedbackScore(registered.agentId, clientAddress)) > 0n) throw new Error("feedback already stored");
+  if ((await feedbackScore(registered.agentId, clientAddress, indexLimit)) > 0n) {
+    throw new Error("feedback already stored");
+  }
 
   const transactionId = await executeFeedback(REPUTATION_CONTRACT.contractId, feedbackCallData({ ...input, feedbackAuth: auth }));
   writeStatusFile(appendLine(readStatusFile(), feedbackStatusLine(transactionId)));
   return transactionId;
 }
 
-async function feedbackScore(agentId: bigint, clientAddress: string): Promise<bigint> {
-  const data = `0x232b0810${agentId.toString(16).padStart(64, "0")}${clientAddress
-    .toLowerCase()
-    .replace(/^0x/, "")
-    .padStart(64, "0")}${1n.toString(16).padStart(64, "0")}`;
+async function readDeliveryScore(): Promise<number> {
+  const purchase = await readTopicMessage(DELIVERY_TOPIC, 7);
+  const verdict = await readTopicMessage(DELIVERY_TOPIC, 8);
+  if (purchase.kind !== "purchase" || typeof purchase.delivered !== "boolean") {
+    throw new Error("purchase message is missing");
+  }
+  if (verdict.kind !== "verdict" || typeof verdict.to !== "string") {
+    throw new Error("verdict message is missing");
+  }
+  return scoreFromDelivery(purchase.delivered, verdict.to);
+}
+
+async function readTopicMessage(topicId: string, sequence: number): Promise<Record<string, unknown>> {
+  const response = await fetch(`${MIRROR}/topics/${topicId}/messages/${sequence}`);
+  if (!response.ok) throw new Error("mirror unavailable");
+  const body = (await response.json()) as { message?: unknown };
+  if (typeof body.message !== "string") throw new Error("mirror unavailable");
+  const decoded = JSON.parse(Buffer.from(body.message, "base64").toString("utf8")) as unknown;
+  if (!decoded || typeof decoded !== "object") throw new Error("mirror unavailable");
+  return decoded as Record<string, unknown>;
+}
+
+async function feedbackLastIndex(agentId: bigint, clientAddress: string): Promise<bigint> {
+  return contractWord(`${GET_LAST_INDEX}${uint256Word(agentId)}${addressWord(clientAddress)}`);
+}
+
+async function feedbackScore(agentId: bigint, clientAddress: string, index: bigint): Promise<bigint> {
+  return contractWord(`232b0810${uint256Word(agentId)}${addressWord(clientAddress)}${uint256Word(index)}`);
+}
+
+async function contractWord(data: string): Promise<bigint> {
   const response = await fetch(`${MIRROR}/contracts/call`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ to: REPUTATION_CONTRACT.evmAddress, data }),
+    body: JSON.stringify({ to: REPUTATION_CONTRACT.evmAddress, data: data.startsWith("0x") ? data : `0x${data}` }),
   });
   const body = (await response.json()) as {
     result?: unknown;
-    _status?: { messages?: Array<{ message?: string; detail?: string }> };
+    _status?: { messages?: Array<{ detail?: string }> };
   };
   const detail = body._status?.messages?.[0]?.detail ?? "";
   if (!response.ok) {
@@ -287,6 +333,14 @@ async function feedbackScore(agentId: bigint, clientAddress: string): Promise<bi
   if (typeof body.result !== "string" || !/^0x[0-9a-fA-F]*$/.test(body.result)) throw new Error("mirror unavailable");
   if (body.result.length < 66) return 0n;
   return BigInt(body.result.slice(0, 66));
+}
+
+function uint256Word(value: bigint): string {
+  return value.toString(16).padStart(64, "0");
+}
+
+function addressWord(value: string): string {
+  return value.toLowerCase().replace(/^0x/, "").padStart(64, "0");
 }
 
 async function identityBalance(evmAddress: string): Promise<bigint> {

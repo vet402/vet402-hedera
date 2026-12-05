@@ -1,0 +1,35 @@
+{
+  "agentId": 536,
+  "date": "2026-12-05T06:40:00.000Z",
+  "topicId": "0.0.11716583",
+  "purchase": {
+    "sequence": 7,
+    "consensusTimestamp": "1796387600.345653073",
+    "mirror": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11716583/messages/7",
+    "message": {
+      "kind": "purchase",
+      "delivered": true,
+      "promise_ok": true,
+      "latency_ms": 203,
+      "response_sha256": "a93cef25695aa7c7eaa05ac21b6a655df0fdf0fe1a4af8669f4967b831b6bf1d",
+      "paid_by": "vet402",
+      "rules_version": "v1",
+      "third_party": "450dcade69155152f3632820b5706866df2fade16665df3354b1a4eb59ead1ba",
+      "fixture": false
+    }
+  },
+  "verdict": {
+    "sequence": 8,
+    "consensusTimestamp": "1796387604.965065870",
+    "mirror": "https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11716583/messages/8",
+    "message": {
+      "kind": "verdict",
+      "from": "UNPROVEN",
+      "to": "ALLOW",
+      "fixture": false
+    }
+  },
+  "score": 100,
+  "scoreRule": "If delivered is true and the verdict is ALLOW, the score is 100. If delivered is false, the score is 0. Any other result scores 50.",
+  "scoreNote": "On 2026-12-04 at 12:33:20Z vet402 read topic 0.0.11716583 sequence 7. delivered was true. On 2026-12-04 at 12:33:24Z vet402 read sequence 8. The verdict was ALLOW. The score was 100."
+}
