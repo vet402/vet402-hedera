@@ -4,6 +4,10 @@
 
 An x402 seller with no delivery record can take an agent's payment and leave nothing to check. vet402 pays that seller once, from its own account, and writes the delivery result to a Hedera HCS topic. A Hedera agent pays the seller only after that topic verdict is ALLOW.
 
+Uniswap judges: the Base mainnet run is in the Uniswap section (README line 256).
+
+The Base path reads its verdict from the vet402 API, not from HCS. Topic sequence 10 only records that payment.
+
 ## Architecture
 
 ```mermaid
@@ -113,7 +117,7 @@ The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.1171658
 
 ## What is mocked / limits
 
-Seller B is the stand-in that vet402 starts in `scripts/e2e-testnet.ts`. Topic `0.0.11716583` sequences 1-6 are test fixtures. Sequences 7-9 are the live testnet run. The public host returns the 402 `accepts` body and does not accept that payment. ALLOW from one delivered trial is a provisional verdict and it expires 24 hours later (`src/verify/now.ts` lines 12 and 271-275, `src/verdict/paid.ts` lines 1 and 53). The five mainnet rows are a mainnet path smoke test between two vet402 accounts. In `scripts/agentkit-testnet.ts` the payee account B is tied to HCS sequences 7 and 8 by the constant `SELLER_ACCOUNT` (line 15, read at line 175), because the HCS messages carry only the sha256 of the seller URL. On Unichain Sepolia the USDC recipient `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573` is the address derived from seller B's key (`SELLER_B`, `scripts/uniswap-swap-testnet.ts` line 21). The topic read path in these scripts does not check the 24 hour expiry, and withinCaps in scripts/agentkit-testnet.ts line 491 always returns true. The hook checks a seller key that the swap caller passes in hookData, so it does not tie the swap to a payee, and the registry is written by the owner key. The Base mainnet path ran once on 2026-12-05 for about 0.007 USD, and the payer is the deployer address.
+Seller B is the stand-in that vet402 starts in `scripts/e2e-testnet.ts`. Topic `0.0.11716583` sequences 1-6 are test fixtures. Sequences 7-9 are the live testnet run. The public host returns the 402 `accepts` body and does not accept that payment. ALLOW from one delivered trial is a provisional verdict and it expires 24 hours later (`src/verify/now.ts` lines 12 and 271-275, `src/verdict/paid.ts` lines 1 and 53). The five mainnet rows are a mainnet path smoke test between two vet402 accounts. In `scripts/agentkit-testnet.ts` the payee account B is tied to HCS sequences 7 and 8 by the constant `SELLER_ACCOUNT` (line 15, read at line 175), because the HCS messages carry only the sha256 of the seller URL. On Unichain Sepolia the USDC recipient `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573` is the address derived from seller B's key (`SELLER_B`, `scripts/uniswap-swap-testnet.ts` line 21). The topic read path in these scripts does not check the 24 hour expiry, and withinCaps in scripts/agentkit-testnet.ts line 491 always returns true. `VetDeliveryPolicy` covers only the two HBAR transfer tools, `transfer_hbar_tool` and `transfer_hbar_with_allowance_tool` (`src/policy/VetDeliveryPolicy.ts` lines 29-32). The hook checks a seller key that the swap caller passes in hookData, so it does not tie the swap to a payee, and the registry is written by the owner key. The Base mainnet path ran once on 2026-12-05 for about 0.007 USD, and the payer is the deployer address.
 
 ## AI usage
 
