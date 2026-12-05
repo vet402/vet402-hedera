@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { getAddress } from "ethers";
 import { gasUsdOf } from "../../src/uniswap/quoteSpend.ts";
 import {
+  MAX_ATTEMPTS,
   PAYER,
   SELLER_URL,
   runBaseMainnet,
@@ -76,7 +77,7 @@ function paymentHeader(init?: RequestInit): boolean {
   return headers.has("payment-signature") || headers.has("x-payment");
 }
 
-function scripted(quoteAmountIn = AMOUNT_IN) {
+function scripted(quoteAmountIn = AMOUNT_IN, payTo = PAY_TO) {
   const calls: Call[] = [];
   const fetchImpl: typeof fetch = async (input, init) => {
     const raw = typeof init?.body === "string" ? init.body : "";
@@ -101,7 +102,7 @@ function scripted(quoteAmountIn = AMOUNT_IN) {
         headers: { "content-type": "text/plain", "PAYMENT-RESPONSE": payload },
       });
     }
-    if (url === SELLER_URL) return Response.json(challenge(), { status: 402 });
+    if (url === SELLER_URL) return Response.json(challenge("5000", payTo), { status: 402 });
     if (url === `${TRADING}/check_approval`) return Response.json({ approval: null, cancel: null });
     if (url === `${TRADING}/quote`) return Response.json(quoteBody(quoteAmountIn));
     if (url === `${TRADING}/swap`) {
@@ -424,4 +425,44 @@ test("both send gates call swap once, then one payment GET whose signer domain i
   assert.equal(typed?.domain.version, "2");
   assert.equal(typed?.domain.chainId, 8453);
   assert.equal(typed?.domain.verifyingContract, USDC);
+});
+
+test("a payTo that is a vet402 address stops before the quote and before send", async () => {
+  const trading = scripted(AMOUNT_IN, PAYER);
+  let sent = 0;
+  const result = await runBaseMainnet({
+    env: { DRY_RUN: "0", BASE_MAINNET_APPROVED: "2026-12-05", UNISWAP_API_KEY: API_KEY },
+    fetchImpl: trading.fetchImpl,
+    readPrivateKey: () => "test-key",
+    addressOfKey: () => PAYER,
+    sendTransaction: async () => {
+      sent += 1;
+      throw new Error("must not send");
+    },
+  });
+  assert.equal(result.stopped, "own_payee");
+  assert.equal(sent, 0);
+  assert.equal(trading.calls.some((call) => call.url.startsWith(TRADING)), false);
+});
+
+test("a fourth live attempt stops before send", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "vet402-attempts-"));
+  const attemptsPath = join(dir, "attempts.json");
+  writeFileSync(attemptsPath, JSON.stringify({ live_attempts: MAX_ATTEMPTS }));
+  const trading = scripted();
+  let sent = 0;
+  const result = await runBaseMainnet({
+    env: { DRY_RUN: "0", BASE_MAINNET_APPROVED: "2026-12-05", UNISWAP_API_KEY: API_KEY },
+    fetchImpl: trading.fetchImpl,
+    readPrivateKey: () => "test-key",
+    addressOfKey: () => PAYER,
+    attemptsPath,
+    sendTransaction: async () => {
+      sent += 1;
+      throw new Error("must not send");
+    },
+  });
+  assert.equal(result.stopped, "attempts");
+  assert.equal(sent, 0);
+  assert.equal(JSON.parse(readFileSync(attemptsPath, "utf8")).live_attempts, MAX_ATTEMPTS);
 });

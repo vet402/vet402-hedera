@@ -1,0 +1,56 @@
+{
+  "ran_at": "2026-12-05T11:37:22.478Z",
+  "seller_url": "https://horizonpulse.dev/api/market/quote?url=https%3A%2F%2Fhorizonpulse.dev%2Fapi%2Fpulse",
+  "payer": "0x6db137549302E9b98abcB2a275b642f485895E2d",
+  "chain_id": 8453,
+  "dry_run": true,
+  "check": {
+    "as_of": "2026-12-05T11:37:07.813Z",
+    "recommendation": "ALLOW",
+    "reason_codes": [
+      "l0_pass",
+      "l1_delivered",
+      "l2_conform"
+    ],
+    "verified_terms": {
+      "purchase_id": "eip155:8453:0xee4b90d680fb46a0dd7cc844d3caa7ccf9f494a64070ddf51128d4df7d2666a3",
+      "pay_to": "0x5b32c973596078a967562ca652761404f19be0e9",
+      "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "amount": "5000",
+      "decimals": 6,
+      "network": "eip155:8453",
+      "scheme": "exact",
+      "protocol": "x402",
+      "verified_at": "2026-12-03T06:01:07.312Z"
+    },
+    "evidence_age": {
+      "last_delivered_at": "2026-12-03T06:01:07.312Z",
+      "days_since_last_delivery": 2.2,
+      "last_paid_test_at": "2026-12-03T06:01:07.312Z",
+      "tier": "fresh",
+      "max_recommendation": "ALLOW",
+      "waived_by_caller": false,
+      "fresh_within_days": 7,
+      "stale_after_days": 30,
+      "text": "Content last came back on a paid test on 2026-12-03, 2.2 days before this answer."
+    }
+  },
+  "quote": {
+    "amount_in_wei": "3553088871023",
+    "gas_usd": "0.001380",
+    "eth_usd": "1404.81",
+    "eth_input_usd": "0.004992",
+    "total_usd": "0.006372"
+  },
+  "caps": {
+    "x402_units": "5000",
+    "x402_cap_units": "500000",
+    "total_cap_usd": "4.50",
+    "within": true
+  },
+  "swap_tx": null,
+  "payment_tx": null,
+  "payment_status": null,
+  "stopped": "dry_run",
+  "sent": false
+}

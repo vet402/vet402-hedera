@@ -27,6 +27,22 @@ export const SELLER_URL =
   "https://horizonpulse.dev/api/market/quote?url=https%3A%2F%2Fhorizonpulse.dev%2Fapi%2Fpulse";
 // vet402 hackathon deployer. The same key sent the Unichain Sepolia swaps. Funded on Base with 0.001 ETH on 2026-12-05.
 export const PAYER = "0x6db137549302E9b98abcB2a275b642f485895E2d";
+// A live run that reaches the swap counts as one attempt. A fourth attempt stops before any send.
+export const MAX_ATTEMPTS = 3;
+// vet402 addresses from its wallet registry on 2026-12-05. A payTo on this list is vet402 paying itself, so the run stops.
+export const VET402_ADDRESSES: ReadonlySet<string> = new Set(
+  [
+    "0x6db137549302E9b98abcB2a275b642f485895E2d",
+    "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+    "0x24d5DD87fB24eC4D923b9c1D1d0dDedD8eeD037d",
+    "0xd9dEe7E9382a73b365845CC8A989DF26b2386354",
+    "0x2180A4d582B0551c596830320139adb163bd271a",
+    "0x01fF7F7BeF75c87F16a1C3De5E0F030829623117",
+    "0x6a9fFAa29dbad4176D5b75BB568Cb3a4b2284573",
+    "0x8B59b1D354B4b7a285E8cCe232E4C745c619B2c1",
+    "0xd8bc35AA0ba18DdBBa4b9D1d49C66F220ADE3a95",
+  ].map((address) => address.toLowerCase()),
+);
 const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const NATIVE_ETH = "0x0000000000000000000000000000000000000000";
 const CHAIN_ID = 8453;
@@ -67,6 +83,7 @@ export type RunInput = {
   nowSec?: () => number;
   nonce?: () => string;
   statePath?: string;
+  attemptsPath?: string;
   stdout?: (line: string) => void;
 };
 
@@ -101,6 +118,22 @@ function integerString(value: unknown): string | null {
   if (typeof value === "number" && Number.isInteger(value) && value >= 0) return String(value);
   if (typeof value === "string" && /^\d+$/.test(value)) return value;
   return null;
+}
+
+function readAttempts(path: string | undefined): number {
+  if (path === undefined) return 0;
+  try {
+    const parsed = JSON.parse(readFileSync(path, "utf8")) as { live_attempts?: unknown };
+    return typeof parsed.live_attempts === "number" ? parsed.live_attempts : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeAttempts(path: string | undefined, count: number): void {
+  if (path === undefined) return;
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify({ live_attempts: count, max_attempts: MAX_ATTEMPTS }, null, 2)}\n`);
 }
 
 function readDeployerKey(env: RunEnv): string {
@@ -373,6 +406,7 @@ export async function runBaseMainnet(input: RunInput): Promise<{ stopped: string
   const first = await fetchImpl(SELLER_URL, { method: "GET", redirect: "error" });
   const firstBody = await readJson(first);
   const accept = baseAccept(first.status, firstBody, first.headers.get("PAYMENT-REQUIRED"));
+  if (accept !== null && VET402_ADDRESSES.has(accept.payTo.toLowerCase())) return finish("own_payee");
   if (accept === null || !termsMatch(check.verified_terms, accept)) return finish("terms");
   say(
     `402 match=true scheme=${accept.scheme} network=${accept.network} asset=${accept.asset} amount=${accept.amount} payTo=${accept.payTo}`,
@@ -463,6 +497,9 @@ export async function runBaseMainnet(input: RunInput): Promise<{ stopped: string
   } catch {
     return finish("payer");
   }
+  const attempts = readAttempts(input.attemptsPath);
+  if (attempts >= MAX_ATTEMPTS) return finish("attempts");
+  writeAttempts(input.attemptsPath, attempts + 1);
 
   const swapped = await postTrading(fetchImpl, "/swap", { quote, simulateTransaction: false }, apiKey);
   if (!swapped.ok) return finish("quote");
@@ -539,7 +576,9 @@ async function main(): Promise<void> {
   const result = await runBaseMainnet({
     env: process.env,
     fetchImpl: fetch,
-    statePath: join(root, "state", "base_mainnet_run.json"),
+    // A dry run writes its own file, so it never replaces the record of the live run.
+    statePath: join(root, "state", process.env.DRY_RUN === "0" ? "base_mainnet_run.json" : "base_mainnet_dry_run.json"),
+    attemptsPath: join(root, "state", "base_mainnet_attempts.json"),
     stdout: (line) => {
       process.stdout.write(`${line}\n`);
     },

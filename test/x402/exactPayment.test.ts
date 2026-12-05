@@ -11,6 +11,7 @@ import {
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const FROM = "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670";
 const PAY_TO = "0x5b32c973596078a967562ca652761404f19be0e9";
+// public Hardhat test key (account 0 of the default Hardhat mnemonic), not a vet402 key
 const TEST_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
 
 const message = {
