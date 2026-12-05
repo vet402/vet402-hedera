@@ -164,18 +164,63 @@ Commits in this repository. The same commit is listed again when it also belongs
 - `888fff31878c54b28d182d3a48b5e080d58d7aef` uniswap: quote EXACT_OUTPUT for a fixed tokenOut amount
 - `fcc82a870a3b0889f5f3cfb13b28f5a1f6bded6c` uniswap: pay 0.01 USDC after that seller's ALLOW
 - `738ada2bef837c7023da46353379545d755d2394` docs: record the 2026-12-05 exact-output swap and USDC transfer
+- `859cf1caa3eeb19f4604bc874198ad1f888b3171` policy: judge a transfer by the recipient account id
+- `9d04f1639a0193bb650e0167de9e9a4fe4680eb6` agentkit: record a blocked transfer and an ALLOW transfer on testnet
+- `4607d8e4cc180aa8a99be5c2284f54a5bd269452` docs: record the account A spend for creating account D
 - `933672d99356d61b65753741c0be56776d602191` x402: build a v2 exact EIP-3009 payment header
 - `6900846581fa899d039db04bf2d502815664e434` uniswap: accept Base chainId 8453 and a caller USDC
 - `5d225e03b207f3fcf32f076445ce2da8eb492475` uniswap: quote Base ETH for a seller USDC amount and stop before send
 - `384440bef5275f7731b29ed068660e274fd6e41f` uniswap: record the 2026-12-05 Base dry run that stopped on the check
 - `7e546ba95596877f6400c91a2eb0cb920b3995b7` uniswap: pay from the funded deployer, check the verdict by listing URL, Base dry run ALLOW
-- `859cf1caa3eeb19f4604bc874198ad1f888b3171` policy: judge a transfer by the recipient account id
-- `9d04f1639a0193bb650e0167de9e9a4fe4680eb6` agentkit: record a blocked transfer and an ALLOW transfer on testnet
-- `4607d8e4cc180aa8a99be5c2284f54a5bd269452` docs: record the account A spend for creating account D
+- `ecfa4075e439f4eee5c29d5c7f4e8c275501b60c` uniswap: Base mainnet swap and third-party x402 payment after ALLOW, README and FEEDBACK lead with it
 
 ### Uniswap
 
-On 2026-12-05 vet402 paid a third-party x402 seller on Base mainnet with USDC that a Uniswap Trading API swap had made for that exact price. `scripts/uniswap-base-mainnet.ts` reads the vet402 verdict first and goes on only for ALLOW whose recorded terms match the live 402. It then asks the Trading API for an EXACT_OUTPUT quote of exactly the seller's USDC amount, sends the swap, checks the USDC Transfer in the receipt, and pays the seller with an x402 v2 exact payment. Swap [`0xff16afa2…`](https://basescan.org/tx/0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac) and payment [`0x8524bc6d…`](https://basescan.org/tx/0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab) both have receipt status `0x1`. The record is `docs/agentic-markets-2026/UNISWAP_BASE_MAINNET.md`.
+- `e0d4ab922e01a26fb7b1704ab061f945a1907270` uniswap: payWithAnyToken after ALLOW
+- `909aa0c1bda4c27dd339fe300e2a600a7ab8dcda` uniswap: testnet swap on Unichain Sepolia after ALLOW
+- `888fff31878c54b28d182d3a48b5e080d58d7aef` uniswap: quote EXACT_OUTPUT for a fixed tokenOut amount
+- `fcc82a870a3b0889f5f3cfb13b28f5a1f6bded6c` uniswap: pay 0.01 USDC after that seller's ALLOW
+- `738ada2bef837c7023da46353379545d755d2394` docs: record the 2026-12-05 exact-output swap and USDC transfer
+- `933672d99356d61b65753741c0be56776d602191` x402: build a v2 exact EIP-3009 payment header
+- `6900846581fa899d039db04bf2d502815664e434` uniswap: accept Base chainId 8453 and a caller USDC
+- `5d225e03b207f3fcf32f076445ce2da8eb492475` uniswap: quote Base ETH for a seller USDC amount and stop before send
+- `384440bef5275f7731b29ed068660e274fd6e41f` uniswap: record the 2026-12-05 Base dry run that stopped on the check
+- `7e546ba95596877f6400c91a2eb0cb920b3995b7` uniswap: pay from the funded deployer, check the verdict by listing URL, Base dry run ALLOW
+- `ecfa4075e439f4eee5c29d5c7f4e8c275501b60c` uniswap: Base mainnet swap and third-party x402 payment after ALLOW, README and FEEDBACK lead with it
+
+### ERC-8004
+
+- `bb18cc90adb66c34c42b778d2da76f474dc3c1e9` seq 11: 7-7 feedback
+- `ae804adf774cb83765a19da1a66d9f702d90dfde` seq 11b: 7-7 register and feedback on testnet
+- `7a1a315a74a58d8fce117d04c4a62801a21c0c1d` erc8004: score feedback from the HCS delivery and point feedbackUri at the JSON
+- `aa9f60e3f65a688f638f30a14e565f2e7184d288` docs: record the second ERC-8004 testnet feedback
+- `4fe9818cd7e55a69609a15ddeee12e107d24c04a` docs: record the account B spend for the second ERC-8004 feedback
+
+### /hedera
+
+- `f2fed7f1919babaa41b56ff5a2bbc92737ad6635` seq 13: 7-9 catalog, demo, judge path, page
+- `de50da18622145f3a62537c794862db856932adf` live: vercel entry for /hedera
+- `a613c2a83183b89837e85d9b0d159d5b312bb6ed` verdict: unpaid GET returns an x402 accepts body, drop /api/hedera/catalog
+- `382c3ca77d287ae6094bfb245c9a5025aa344378` demo: fill the public topic table from the testnet mirror
+
+### README, tests, specs and video script on 2026-12-05
+
+- `7abcf7d07f2846a37552bacee6987497b381948f` docs: rewrite the README around the judge path and the Uniswap lines
+- `4506e53152ef2f4c4386839dac9e6ed621346345` docs: add the 200 second video script for the Continuity demo
+- `e1a6b678ffe8a5f5c8c5c941a858e56920e68e24` docs: dates in UTC for the HIP-336 and ERC-8004 rows, roadmap, deliveryAllowed ends at line 124
+- `3e75eb49ddbdd5f031219712a47773b0fab3fd75` docs(feedback): line ranges match the README
+- `41727273699f97d2ca4f39ae9e6aff2cdf1ada07` test: write the status ledger to a temp copy so npm test leaves the tree clean
+- `3f6c144d9c3f491f170265126fabdcd0b308fe28` docs(specs): add the implementation brief and the agent prompts, name the AI tools
+- `34258f4b63359563694c6237304fa9b39045a7e7` docs(readme): trial before verdict in the diagram, state the account B and Unichain address bindings
+- `89a11459c03db127e45594fddeeda735f9d2b1bb` docs(video): 10 cuts, escrow cut removed, cut 5 says recorded run, cut 8 points at third_party
+- `80a5d3321d329d1b1862f104d9ec4f307e250c96` docs(readme): list the 2026-12-05 docs, test and spec commits
+- `cb65dcd900d296bc592d6e14a69854faa33069ea` docs: publication note on the brief, AI names from the commit trailers, expiry and withinCaps limits
+- `1c5b506d740857a4ac11fd6bab0b0e1e6a487458` docs(video): 9 cuts, 151 seconds, sequence 9 shown once before the Uniswap cut
+- `0675b6a491d0115a31ef73fb27a1812f775fd8fc` docs(readme): list the last 2026-12-05 commits
+
+## Uniswap
+
+On 2026-12-05 vet402 paid a third-party x402 seller on Base mainnet with USDC that a Uniswap Trading API swap had made for that exact price. `scripts/uniswap-base-mainnet.ts` reads the vet402 verdict first and goes on only for ALLOW whose recorded terms match the live 402. It then asks the Trading API for an EXACT_OUTPUT quote of exactly the seller's USDC amount, sends the swap, checks the USDC Transfer in the receipt, and pays the seller with an x402 v2 exact payment. Swap [`0xff16afa2`](https://basescan.org/tx/0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac) and payment [`0x8524bc6d`](https://basescan.org/tx/0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab) both have receipt status `0x1`. The record is `docs/agentic-markets-2026/UNISWAP_BASE_MAINNET.md`.
 
 The Unichain Sepolia runs stay as the test path.
 
