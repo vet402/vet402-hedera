@@ -9,9 +9,9 @@ An x402 seller with no delivery record can take an agent's payment and leave not
 ```mermaid
 flowchart LR
   agent[agent] --> policy[VetDeliveryPolicy]
-  policy --> verdict["verdict (HCS topic)"]
-  verdict --> trial["vet402 trial buy"]
+  policy -->|UNPROVEN| trial["vet402 trial buy"]
   trial --> seller[seller]
+  trial --> verdict["verdict (HCS topic)"]
   verdict -->|ALLOW| kit[Agent Kit transfer]
   verdict -->|ALLOW| exact[Uniswap EXACT_OUTPUT]
   exact --> usdc[USDC transfer]
@@ -94,13 +94,13 @@ The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.1171658
 | ERC-8004 registration, agent 536 | 2026-12-04 | `0.0.11697046-1796380565-953574041` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796380565-953574041) |
 | ERC-8004 feedback, second record, score 100. `feedbackUri` is the raw file `docs/agentic-markets-2026/erc8004/feedback-delivery.json`. | 2026-12-05 | `0.0.11697054-1796452723-946239306` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697054-1796452723-946239306) |
 | Uniswap EXACT_OUTPUT swap on Unichain Sepolia, chain id 1301. 10000 USDC base units. Receipt status `0x1`. | 2026-12-05T06:46:22Z | `0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c) |
-| USDC transfer of 10000 units to seller B `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573`. Receipt status `0x1`. | 2026-12-05T06:46:24Z | `0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829) |
+| USDC transfer of 10000 units to seller B's key address on Unichain Sepolia `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573`. Receipt status `0x1`. | 2026-12-05T06:46:24Z | `0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829) |
 | Earlier Uniswap swap after a fixed ALLOW. Recorded in `FEEDBACK.md`. | see `FEEDBACK.md` | `0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b) |
 | Earlier EXACT_INPUT swap after sequence 8 was read as ALLOW. Recorded in `FEEDBACK.md`. | see `FEEDBACK.md` | `0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a) |
 
 ## What is mocked / limits
 
-Seller B is the stand-in that vet402 starts in `scripts/e2e-testnet.ts`. Topic `0.0.11716583` sequences 1-6 are test fixtures. Sequences 7-9 are the live testnet run. The public host returns the 402 `accepts` body and does not accept that payment. ALLOW from one delivered trial is a provisional verdict and it expires 24 hours later (`src/verify/now.ts` lines 12 and 271-275, `src/verdict/paid.ts` lines 1 and 53). The five mainnet rows are a mainnet path smoke test between two vet402 accounts.
+Seller B is the stand-in that vet402 starts in `scripts/e2e-testnet.ts`. Topic `0.0.11716583` sequences 1-6 are test fixtures. Sequences 7-9 are the live testnet run. The public host returns the 402 `accepts` body and does not accept that payment. ALLOW from one delivered trial is a provisional verdict and it expires 24 hours later (`src/verify/now.ts` lines 12 and 271-275, `src/verdict/paid.ts` lines 1 and 53). The five mainnet rows are a mainnet path smoke test between two vet402 accounts. In `scripts/agentkit-testnet.ts` the payee account B is tied to HCS sequences 7 and 8 by the constant `SELLER_ACCOUNT` (line 15, read at line 175), because the HCS messages carry only the sha256 of the seller URL. On Unichain Sepolia the USDC recipient `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573` is the address derived from seller B's key (`SELLER_B`, `scripts/uniswap-swap-testnet.ts` line 21).
 
 ## AI usage
 
