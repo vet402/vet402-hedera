@@ -4,7 +4,7 @@
 
 An x402 seller with no delivery record can take an agent's payment and leave nothing to check. vet402 pays that seller once, from its own account, and writes the delivery result to a Hedera HCS topic. A Hedera agent pays the seller only after that topic verdict is ALLOW.
 
-Uniswap judges: the Base mainnet run is in the Uniswap section (README line 256).
+Uniswap judges: the Base mainnet run is in the Uniswap section (README line 261).
 
 The Base path reads its verdict from the vet402 API, not from HCS. Topic sequence 10 only records that payment.
 
@@ -202,6 +202,11 @@ Commits in this repository. The same commit is listed again when it also belongs
 - `2285e72faab38ddaef24bb2343d7204f93ef7515` docs(readme): Base script line numbers after the attempts cap and the vet402 address check
 - `e9356e25f4fd9f5e05065e3efbbfcaaaea582101` hcs: record the Base mainnet run as sequence 10, the /hedera table names it, README and docs cite it
 - `87cb9154a038fa0a5968360a4883fb34d90d088d` docs(readme): test count 165 after the HCS record test
+- `e214fef862af00f051b6b81da6ff311a579fe772` docs(readme): list the last 2026-12-05 commits
+- `73a1f3cb1f157da0afcc5edc57387fdd50d66ae5` uniswap: a broken attempts file stops the run, dry run record is untracked
+- `57ea16d424487f0d95fe09d9003f1ef04c63c388` docs(readme): point Uniswap judges to the Base run, say the Base verdict comes from the vet402 API, policy covers two HBAR tools
+- `5e6a520db47ab8712423419a76140b96933481e3` demo: shorter summary for the external_settlement row so the Note column stays on screen
+- `753ced364fc468938d426b0c9ae0e52c77c2b435` docs(video): the end card names sequence 10 as the record of the Base payment
 
 ### Uniswap
 
