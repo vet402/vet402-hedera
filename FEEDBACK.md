@@ -26,6 +26,6 @@ On 2026-12-05 at 06:46:24 UTC, vet402 transferred 10000 USDC base units to 0x6a9
 
 ## Code
 
-`payWithAnyToken` builds the unsigned approval and the unsigned swap at `src/uniswap/payWithAnyToken.ts` lines 38-105. The ALLOW check before any Trading API call is lines 41-43. `deliveryAllowed` implements that check at lines 107-123. The quote `type` and `amount` are lines 74-76. EXACT_OUTPUT sends the tokenOut amount.
+`payWithAnyToken` builds the unsigned approval and the unsigned swap at `src/uniswap/payWithAnyToken.ts` lines 38-105. The ALLOW check before any Trading API call is lines 41-43. `deliveryAllowed` implements that check at lines 107-124. The quote `type` and `amount` are lines 74-76. EXACT_OUTPUT sends the tokenOut amount.
 
 `verdictAfterSellerPurchase` in `scripts/uniswap-swap-testnet.ts` lines 148-162 selects the fixture-false verdict that follows this seller's purchase. The script stops before the Trading API when that verdict is not ALLOW, at lines 255-260. On 2026-12-05 `SELLER_PRICE_USDC_UNITS` at line 16 was 10000. The EXACT_OUTPUT call is lines 273-283. `sellerTransfer` at lines 242-248 encodes the transfer of that amount. The script sends it and checks the Transfer log at lines 308-319.

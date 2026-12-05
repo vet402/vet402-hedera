@@ -79,7 +79,7 @@ The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.1171658
 
 | What | When | ID | Link |
 |---|---|---|---|
-| Pre-event Hedera mainnet x402 payment. CRYPTOTRANSFER SUCCESS. Fee payer `0.0.10571514` (Blocky402) paid 369603 tinybar. `0.0.10968738` sent 5554939 tinybar to `0.0.10963430`. | 2026-11-27T02:21:17Z | `0.0.10571514-1795746070-806477451` | [HashScan](https://hashscan.io/mainnet/transaction/0.0.10571514-1795746070-806477451) |
+| Pre-event Hedera mainnet x402 purchase. CRYPTOTRANSFER SUCCESS. vet402 account `0.0.10968738` paid 5554939 tinybar to the seller's payTo `0.0.10963430`. Blocky402 fee payer `0.0.10571514` paid the 369603 tinybar fee. | 2026-11-27T02:21:17Z | `0.0.10571514-1795746070-806477451` | [HashScan](https://hashscan.io/mainnet/transaction/0.0.10571514-1795746070-806477451) |
 | Account D created | 2026-12-05 | `0.0.11697046-1796453306-819677508` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796453306-819677508) |
 | HCS topic. Sequences 1-6 are the test fixture in `src/hcs/topic.ts` lines 34-55. Sequences 7-9 are the live run. | sequences 7-9 on 2026-12-04 | `0.0.11716583` | [HashScan](https://hashscan.io/testnet/topic/0.0.11716583) |
 | Sequence 7 purchase, `paid_by` vet402, the trial buy | 2026-12-04 | `0.0.11697046-1796387589-445943953` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796387589-445943953) |
@@ -87,11 +87,11 @@ The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.1171658
 | Sequence 9 purchase, `paid_by` agent | 2026-12-04 | `0.0.11728467-1796387603-836558968` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796387603-836558968) |
 | Agent Kit `transfer_hbar_tool` to D. The policy stopped it. Account C's transaction list was the same before and after. No transaction was created. Record: `docs/agentic-markets-2026/AGENTKIT_TESTNET.md`. | 2026-12-05 | none | [record](docs/agentic-markets-2026/AGENTKIT_TESTNET.md) |
 | Agent Kit transfer of 0.001 HBAR from C to B. SUCCESS. Same record. | 2026-12-05 | `0.0.11728467-1796453478-965926922` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796453478-965926922) |
-| HIP-336 allowance approve. Record: `docs/agentic-markets-2026/HIP336_TESTNET.md`. | 2026-12-05 | `0.0.11697046-1796420382-650747061` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796420382-650747061) |
-| HIP-336 spend inside the allowance. SUCCESS. | 2026-12-05 | `0.0.11728467-1796420385-084124164` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796420385-084124164) |
-| HIP-336 spend above the allowance. `AMOUNT_EXCEEDS_ALLOWANCE`. | 2026-12-05 | `0.0.11728467-1796420383-023825404` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796420383-023825404) |
-| Scheduled Transaction `0.0.11735241`, created by this transaction. | 2026-12-05 | `0.0.11697046-1796420390-623479259` | [HashScan tx](https://hashscan.io/testnet/transaction/0.0.11697046-1796420390-623479259) and [schedule](https://hashscan.io/testnet/schedule/0.0.11735241) |
-| ERC-8004 registration, agent 536 | registration transaction | `0.0.11697046-1796380565-953574041` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796380565-953574041) |
+| HIP-336 allowance approve. Record: `docs/agentic-markets-2026/HIP336_TESTNET.md`. | 2026-12-04 | `0.0.11697046-1796420382-650747061` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796420382-650747061) |
+| HIP-336 spend inside the allowance. SUCCESS. | 2026-12-04 | `0.0.11728467-1796420385-084124164` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796420385-084124164) |
+| HIP-336 spend above the allowance. `AMOUNT_EXCEEDS_ALLOWANCE`. | 2026-12-04 | `0.0.11728467-1796420383-023825404` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796420383-023825404) |
+| Scheduled Transaction `0.0.11735241`, created by this transaction. | 2026-12-04 | `0.0.11697046-1796420390-623479259` | [HashScan tx](https://hashscan.io/testnet/transaction/0.0.11697046-1796420390-623479259) and [schedule](https://hashscan.io/testnet/schedule/0.0.11735241) |
+| ERC-8004 registration, agent 536 | 2026-12-04 | `0.0.11697046-1796380565-953574041` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796380565-953574041) |
 | ERC-8004 feedback, second record, score 100. `feedbackUri` is the raw file `docs/agentic-markets-2026/erc8004/feedback-delivery.json`. | 2026-12-05 | `0.0.11697054-1796452723-946239306` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697054-1796452723-946239306) |
 | Uniswap EXACT_OUTPUT swap on Unichain Sepolia, chain id 1301. 10000 USDC base units. Receipt status `0x1`. | 2026-12-05T06:46:22Z | `0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c) |
 | USDC transfer of 10000 units to seller B `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573`. Receipt status `0x1`. | 2026-12-05T06:46:24Z | `0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829) |
@@ -108,9 +108,9 @@ Cursor's Grok agent and Claude Code wrote the code in this repository. Claude wr
 
 ## Roadmap
 
-- After this event the ALLOW check in `src/policy/VetDeliveryPolicy.ts` stays on the agent payment path.
-- New HCS writes stop with this event. Messages already on topic `0.0.11716583` stay public. `docs/agentic-markets-2026/specs/CONTINUITY.md` line 65 records that stop.
-- A later payment still has to clear that same ALLOW check before an Agent Kit transfer or a Uniswap USDC payment.
+- Serve the same ALLOW check from the vet402.com verdict API, so an Agent Kit policy can read a verdict without running this repository.
+- Open a mainnet receipt topic once a third-party seller takes hedera:mainnet payments.
+- Offer Scheduled Transaction escrow to sellers who opt in.
 
 ## Before this event
 
