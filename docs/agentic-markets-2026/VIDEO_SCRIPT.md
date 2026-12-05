@@ -1,6 +1,6 @@
 # Video script
 
-200 seconds. 10 cuts. Speaker: Sen. The product name on screen is vet402. Generated from the video source on 2026-12-05.
+151 seconds. 9 cuts. Speaker: Sen. The product name on screen is vet402. Generated from the video source on 2026-12-05.
 
 Read the speech at 140 words per minute. Spoken seconds = words x 60 / 140. Every cut's spoken time fits inside that cut. Subtitles use the same lines, one line per cue.
 
@@ -12,12 +12,11 @@ Cut 5 shows the run recorded on 2026-12-04. The video does not send a new transa
 | 2 | 0:06 | 0:18 | 12 | 22 | 9.43 |
 | 3 | 0:18 | 0:39 | 21 | 42 | 20.00 |
 | 4 | 0:39 | 0:58 | 19 | 43 | 18.43 |
-| 5 | 0:58 | 1:34 | 36 | 53 | 22.71 |
-| 6 | 1:34 | 1:58 | 24 | 13 | 5.57 |
-| 7 | 1:58 | 2:10 | 12 | 14 | 6.00 |
-| 8 | 2:10 | 2:36 | 26 | 10 | 4.29 |
-| 9 | 2:36 | 3:02 | 26 | 23 | 9.86 |
-| 10 | 3:02 | 3:20 | 18 | 9 | 3.86 |
+| 5 | 0:58 | 1:31 | 33 | 53 | 22.71 |
+| 6 | 1:31 | 1:46 | 15 | 23 | 9.86 |
+| 7 | 1:46 | 1:56 | 10 | 14 | 6.00 |
+| 8 | 1:56 | 2:14 | 18 | 23 | 9.86 |
+| 9 | 2:14 | 2:31 | 17 | 9 | 3.86 |
 
 ## Cut 1
 
@@ -94,7 +93,7 @@ Speech:
 
 ## Cut 5
 
-0:58-1:34. 36 seconds.
+0:58-1:31. 33 seconds.
 
 Picture: The public `/hedera` page after Try, showing the run recorded on 2026-12-04 and the mirror table of topic 0.0.11716583. The label `recorded run, 2026-12-04` shows before the first line. UNPROVEN and `held` with the stopped agent dot, the trial dot on sequence 7, ALLOW, an arrow from sequence 7 to sequence 9 with `agent paid`, frames on sequence 7 (purchase) and sequence 8 (verdict), and last a frame on sequences 1 to 6 with `test fixtures`. No new transaction is sent in this cut.
 
@@ -123,9 +122,9 @@ Speech:
 
 ## Cut 6
 
-1:34-1:58. 24 seconds.
+1:31-1:46. 15 seconds.
 
-Picture: HashScan, the topic messages next to the agent payment. The HCS message frame appears on the second line.
+Picture: Sequence 9 shown once. The top of the frame is the HashScan row for topic 0.0.11716583 sequence 9 (paid_by agent). The bottom is the testnet mirror node response for the same sequence. The first two lines frame the HashScan row. The third line frames `third_party` on the mirror node with the label `mirror node, same message`.
 
 Speech:
 
@@ -133,10 +132,12 @@ Speech:
 
 "The HCS message sits beside it."
 
+"The message on the mirror node is the same one."
+
 
 ## Cut 7
 
-1:58-2:10. 12 seconds.
+1:46-1:56. 10 seconds.
 
 Picture: After ALLOW, the receipts of the two Unichain Sepolia transactions from 2026-12-05: the EXACT_OUTPUT swap `0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c` that made exactly 10000 USDC units, then the USDC transfer `0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829` to seller B's key address.
 
@@ -149,20 +150,9 @@ Speech:
 
 ## Cut 8
 
-2:10-2:36. 26 seconds.
+1:56-2:14. 18 seconds.
 
-Picture: The testnet mirror node response for topic 0.0.11716583 sequence 9. The label points at `third_party (sha256 of the seller URL)`.
-
-Speech:
-
-"The message on the mirror node is the same one."
-
-
-## Cut 9
-
-2:36-3:02. 26 seconds.
-
-Picture: The first 10 seconds are the public `/hedera` page. The order on the page is a new seller, the vet402 trial, then ALLOW. Then that same order plays once as motion. The on-screen words stay, so the motion is not mistaken for a second live transaction.
+Picture: The public `/hedera` page. The order on the page is a new seller, the vet402 trial, then ALLOW. From 8 seconds that same order plays once as motion. The on-screen words stay, so the motion is not mistaken for a second live transaction.
 
 Speech:
 
@@ -173,9 +163,9 @@ Speech:
 "The verdict stays on that path after this event."
 
 
-## Cut 10
+## Cut 9
 
-3:02-3:20. 18 seconds.
+2:14-2:31. 17 seconds.
 
 Picture: End card. The sentence on top, the URL `vet402-hedera.vercel.app/hedera` as the largest type, and `github.com/vet402/vet402-hedera` at the bottom. The voice is only the first sentence. The rest is silent.
 
