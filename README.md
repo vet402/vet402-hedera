@@ -190,6 +190,14 @@ Commits in this repository. The same commit is listed again when it also belongs
 - `09f3e4910b65456e277672831cdf8fa9c6d8a10f` stop a v4 swap in beforeSwap unless the seller verdict is ALLOW
 - `ca35c8827e629d8918ad3d00218801ec08974ac6` broadcast the v4 hook only on Unichain Sepolia
 - `752f72cdc7f2fc31d7cc6068b2409fec7de1c75a` record the Unichain Sepolia hook deploy and the ALLOW swap
+- `142a63ca7d0f6c1971b991a16da5876a29af3d21` docs(readme): v4 hook evidence, quick start for forge, Uniswap section
+- `2f95b4aadb9a87baa07cd9c5371e697142e2e16c` docs(feedback): say up front that the Base mainnet script sent the swap and the payment
+- `a24380b7ed2f6deb04574f2e6e604247c0e622ef` uniswap: stop after three live attempts and when the payTo is a vet402 address, dry runs keep their own record
+- `6b9c23d8e30d6b4e2324ff437c6cb4411382adad` docs: test count, Base dry run in quick start, hook hookData limit, seller third-party evidence
+- `ba8478a6c3b745510c0185d2cad21516ca407631` docs(video): the Uniswap cut shows the ALLOW check time for 2 seconds
+- `2285e72faab38ddaef24bb2343d7204f93ef7515` docs(readme): Base script line numbers after the attempts cap and the vet402 address check
+- `e9356e25f4fd9f5e05065e3efbbfcaaaea582101` hcs: record the Base mainnet run as sequence 10, the /hedera table names it, README and docs cite it
+- `87cb9154a038fa0a5968360a4883fb34d90d088d` docs(readme): test count 165 after the HCS record test
 
 ### Uniswap
 
@@ -208,6 +216,8 @@ Commits in this repository. The same commit is listed again when it also belongs
 - `09f3e4910b65456e277672831cdf8fa9c6d8a10f` stop a v4 swap in beforeSwap unless the seller verdict is ALLOW
 - `ca35c8827e629d8918ad3d00218801ec08974ac6` broadcast the v4 hook only on Unichain Sepolia
 - `752f72cdc7f2fc31d7cc6068b2409fec7de1c75a` record the Unichain Sepolia hook deploy and the ALLOW swap
+- `2f95b4aadb9a87baa07cd9c5371e697142e2e16c` docs(feedback): say up front that the Base mainnet script sent the swap and the payment
+- `a24380b7ed2f6deb04574f2e6e604247c0e622ef` uniswap: stop after three live attempts and when the payTo is a vet402 address, dry runs keep their own record
 
 ### ERC-8004
 
