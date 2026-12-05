@@ -16,7 +16,7 @@ Cut 5 shows the run recorded on 2026-12-04. The video does not send a new transa
 | 6 | 1:31 | 1:46 | 15 | 23 | 9.86 |
 | 7 | 1:46 | 1:56 | 10 | 20 | 8.57 |
 | 8 | 1:56 | 2:14 | 18 | 23 | 9.86 |
-| 9 | 2:14 | 2:31 | 17 | 9 | 3.86 |
+| 9 | 2:14 | 2:31 | 17 | 15 | 6.43 |
 
 ## Cut 1
 
@@ -165,9 +165,11 @@ Speech:
 
 2:14-2:31. 17 seconds.
 
-Picture: End card. The sentence on top, the URL `vet402-hedera.vercel.app/hedera` as the largest type, and `github.com/vet402/vet402-hedera` at the bottom. The voice is only the first sentence. The rest is silent.
+Picture: End card. The sentence on top, the URL `vet402-hedera.vercel.app/hedera` as the largest type, and `github.com/vet402/vet402-hedera` at the bottom. The voice is two sentences, the second naming HCS sequence 10 as the record of the Base payment. The rest is silent.
 
 Speech:
 
 "The agent pays after the receipt is on HCS."
+
+"Sequence 10 records the Base payment."
 
