@@ -14,8 +14,18 @@ On 2026-12-04 at 19:20 JST, `POST /quote` on Unichain Sepolia returned HTTP 200.
 
 ## Where it stuck
 
-Base Sepolia did not return a quote. That upstream timeout is why the chain stays fixed on Unichain Sepolia. `payWithAnyToken` builds the swap and does not send it. The two testnet swaps below were sent by `scripts/uniswap-swap-testnet.ts`.
+Base Sepolia did not return a quote. That upstream timeout is why the chain stays fixed on Unichain Sepolia. `payWithAnyToken` builds the swap and does not send it. The next two lines record testnet swaps sent by `scripts/uniswap-swap-testnet.ts`.
 
 Sent on Unichain Sepolia (chainId 1301) after a fixed demo-seller dependency returned ALLOW: native ETH to USDC, 0.001 ETH, tx 0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b https://sepolia.uniscan.xyz/tx/0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b
 
 Sent on Unichain Sepolia (chainId 1301) after live HCS topic 0.0.11716583 sequence 8 returned ALLOW with fixture false: native ETH to USDC, 0.001 ETH, receipt status 1, tx 0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a https://sepolia.uniscan.xyz/tx/0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a
+
+On 2026-12-05 at 06:46:22 UTC, vet402 swapped native ETH for 10000 USDC base units (0.01 USDC) on Unichain Sepolia (chainId 1301) with EXACT_OUTPUT after HCS topic 0.0.11716583 sequence 8 returned ALLOW with fixture false. Receipt status was 0x1. Tx 0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c https://sepolia.uniscan.xyz/tx/0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c
+
+On 2026-12-05 at 06:46:24 UTC, vet402 transferred 10000 USDC base units to 0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573 after HCS topic 0.0.11716583 sequence 8 returned ALLOW with fixture false. Receipt status was 0x1. The Transfer log to that address had value 10000. Tx 0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829 https://sepolia.uniscan.xyz/tx/0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829
+
+## Code
+
+`payWithAnyToken` builds the unsigned approval and the unsigned swap at `src/uniswap/payWithAnyToken.ts` lines 38-105. The ALLOW check before any Trading API call is lines 41-43. `deliveryAllowed` implements that check at lines 107-123. The quote `type` and `amount` are lines 74-76. EXACT_OUTPUT sends the tokenOut amount.
+
+`verdictAfterSellerPurchase` in `scripts/uniswap-swap-testnet.ts` lines 148-162 selects the fixture-false verdict that follows this seller's purchase. The script stops before the Trading API when that verdict is not ALLOW, at lines 255-260. On 2026-12-05 `SELLER_PRICE_USDC_UNITS` at line 16 was 10000. The EXACT_OUTPUT call is lines 273-283. `sellerTransfer` at lines 242-248 encodes the transfer of that amount. The script sends it and checks the Transfer log at lines 308-319.
