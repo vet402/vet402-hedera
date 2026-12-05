@@ -43,11 +43,11 @@ curl -sS http://127.0.0.1:8787/hedera
 
 The unpaid GET returns HTTP 402 and an x402 `accepts` body. `payTo` is `0.0.11697046` and `maxAmountRequired` is `100000`. The body note says `payment acceptance is not live on this public host` (`src/server/serve.ts` lines 12-25 and 46-66). `POST /api/hedera/demo/run` returns HTTP 503 when `HEDERA_OPERATOR_ID` or `HEDERA_OPERATOR_KEY` is unset (`src/demo/run.ts` lines 51-52, `src/server/serve.ts` lines 120-123).
 
-On 2026-12-05, Node 24 running `HEDERA_NETWORK=testnet npm test` in this worktree reported 147 pass and 0 fail. `npm run -s judge-check:hedera` prints `judge-check:hedera pass` and does not need a key.
+On 2026-12-05, Node 24 running `HEDERA_NETWORK=testnet npm test` in this worktree reported 164 pass and 0 fail. `npm run -s judge-check:hedera` prints `judge-check:hedera pass` and does not need a key.
 
-The Uniswap v4 hook tests need the submodules: `git submodule update --init --recursive`, then `cd contracts && forge test`.
+The Uniswap v4 hook tests need the submodules: `git submodule update --init --recursive`, then `cd contracts && forge test`. On 2026-12-05 that reported 6 passed and 0 failed.
 
-These four scripts send testnet transactions. Each one stops unless `HEDERA_NETWORK` is `testnet`. The names below are the environment variables the script reads. Values stay off this page.
+The `*-testnet.ts` scripts below send testnet transactions and stop unless `HEDERA_NETWORK` is `testnet`. `scripts/uniswap-base-mainnet.ts` can send on Base mainnet, but only with `DRY_RUN=0` and `BASE_MAINNET_APPROVED=2026-12-05`. Without those it quotes and stops. The names below are the environment variables each script reads. Values stay off this page.
 
 ```
 HEDERA_NETWORK=testnet node scripts/e2e-testnet.ts
@@ -72,6 +72,12 @@ HEDERA_NETWORK=testnet node scripts/uniswap-swap-testnet.ts
 ```
 
 Environment: `HEDERA_NETWORK`, `VET402_KEY_PATH`, `UNISWAP_API_KEY`
+
+```
+DRY_RUN=1 node scripts/uniswap-base-mainnet.ts
+```
+
+Environment: `DRY_RUN`, `UNISWAP_API_KEY`. A live run also reads `BASE_MAINNET_APPROVED` and `VET402_KEY_PATH` (or `BASE_PAYER_PRIVATE_KEY`).
 
 ## Evidence
 
@@ -106,7 +112,7 @@ The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.1171658
 
 ## What is mocked / limits
 
-Seller B is the stand-in that vet402 starts in `scripts/e2e-testnet.ts`. Topic `0.0.11716583` sequences 1-6 are test fixtures. Sequences 7-9 are the live testnet run. The public host returns the 402 `accepts` body and does not accept that payment. ALLOW from one delivered trial is a provisional verdict and it expires 24 hours later (`src/verify/now.ts` lines 12 and 271-275, `src/verdict/paid.ts` lines 1 and 53). The five mainnet rows are a mainnet path smoke test between two vet402 accounts. In `scripts/agentkit-testnet.ts` the payee account B is tied to HCS sequences 7 and 8 by the constant `SELLER_ACCOUNT` (line 15, read at line 175), because the HCS messages carry only the sha256 of the seller URL. On Unichain Sepolia the USDC recipient `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573` is the address derived from seller B's key (`SELLER_B`, `scripts/uniswap-swap-testnet.ts` line 21). The topic read path in these scripts does not check the 24 hour expiry, and withinCaps in scripts/agentkit-testnet.ts line 491 always returns true.
+Seller B is the stand-in that vet402 starts in `scripts/e2e-testnet.ts`. Topic `0.0.11716583` sequences 1-6 are test fixtures. Sequences 7-9 are the live testnet run. The public host returns the 402 `accepts` body and does not accept that payment. ALLOW from one delivered trial is a provisional verdict and it expires 24 hours later (`src/verify/now.ts` lines 12 and 271-275, `src/verdict/paid.ts` lines 1 and 53). The five mainnet rows are a mainnet path smoke test between two vet402 accounts. In `scripts/agentkit-testnet.ts` the payee account B is tied to HCS sequences 7 and 8 by the constant `SELLER_ACCOUNT` (line 15, read at line 175), because the HCS messages carry only the sha256 of the seller URL. On Unichain Sepolia the USDC recipient `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573` is the address derived from seller B's key (`SELLER_B`, `scripts/uniswap-swap-testnet.ts` line 21). The topic read path in these scripts does not check the 24 hour expiry, and withinCaps in scripts/agentkit-testnet.ts line 491 always returns true. The hook checks a seller key that the swap caller passes in hookData, so it does not tie the swap to a payee, and the registry is written by the owner key. The Base mainnet path ran once on 2026-12-05 for about 0.007 USD, and the payer is the deployer address.
 
 ## AI usage
 
@@ -238,7 +244,7 @@ On 2026-12-05 vet402 paid a third-party x402 seller on Base mainnet with USDC th
 
 The Unichain Sepolia runs stay as the test path.
 
-On Unichain Sepolia the same rule also runs inside Uniswap v4. `VetDeliveryHook` reverts `beforeSwap` unless `VerdictRegistry` holds an unexpired ALLOW for the seller key passed in hook data. The swap reverted while the seller was UNPROVEN and went through after ALLOW. vet402 writes the registry with its own key from the HCS record, so the hook trusts vet402 the same way the Agent Kit policy does. The record is `docs/agentic-markets-2026/V4_HOOK_TESTNET.md`.
+On Unichain Sepolia a Uniswap v4 hook checks a vet402 registry before a swap. `VetDeliveryHook` reverts `beforeSwap` unless `VerdictRegistry` holds an unexpired ALLOW for the seller key passed in hook data. The swap reverted while the seller was UNPROVEN and went through after ALLOW. vet402 writes the registry with its own key from the HCS record, so the hook trusts vet402 the same way the Agent Kit policy does. The record is `docs/agentic-markets-2026/V4_HOOK_TESTNET.md`.
 
 Line numbers below were read from this worktree on 2026-12-05.
 

@@ -81,6 +81,8 @@ All of these were mined on 2026-12-05 at 11:03:43Z in block `0x4264243`. Each re
 
 ## Limits
 
+The hook checks a seller key that the swap caller passes in hookData, so it does not tie the swap to a payee, and the registry is written by the owner key.
+
 vet402 wrote the verdict with the deployer key at `0x6db137549302E9b98abcB2a275b642f485895E2d`. That address is the registry owner. The hook does not read Hedera. The HCS messages were read from the testnet mirror and copied by hand into `setVerdict`.
 
 The script `contracts/script/V4HookTestnet.s.sol` reverts when `block.chainid` is not 1301. The broadcast used `https://sepolia.unichain.org` only.

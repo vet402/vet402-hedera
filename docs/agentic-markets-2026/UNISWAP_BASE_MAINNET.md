@@ -5,6 +5,7 @@ On 2026-12-05 vet402 paid a third-party x402 seller on Base mainnet (chainId 845
 ## Seller
 
 - URL: `https://horizonpulse.dev/api/market/quote?url=https%3A%2F%2Fhorizonpulse.dev%2Fapi%2Fpulse` (GET). The operator is not vet402.
+- Why it is a third party, read on 2026-12-05: RDAP for `horizonpulse.dev` shows registration on 2026-09-19 through CloudFlare, Inc. (IANA registrar ID 1910). The seller's own https://horizonpulse.dev/llms-full.txt lists payTo `0x5b32c973596078a967562ca652761404f19be0e9` for Base. On Base, the Basename `horizonpulsebase.base.eth` resolves to that address and is owned by it. That address is not on the vet402 address list in `scripts/uniswap-base-mainnet.ts` (`VET402_ADDRESSES`), and the script stops when a payTo is on that list.
 - 402 read before the swap and again before the payment: x402 v2, scheme exact, network eip155:8453, asset USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, amount 5000 (0.005 USDC), payTo `0x5b32c973596078a967562ca652761404f19be0e9`.
 
 ## Verdict before the swap

@@ -9,6 +9,8 @@ import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from "@uniswap/v4-core/src/type
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {VerdictRegistry} from "./VerdictRegistry.sol";
 
+/// @notice Reverts a swap unless the vet402 registry holds an unexpired ALLOW for the seller key in hookData.
+/// @dev The hook checks a seller key that the swap caller passes in hookData, so it does not tie the swap to a payee, and the registry is written by the owner key.
 contract VetDeliveryHook is BaseHook {
     VerdictRegistry public immutable registry;
 
