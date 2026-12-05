@@ -199,6 +199,9 @@ Commits in this repository. The same commit is listed again when it also belongs
 - `3f6c144d9c3f491f170265126fabdcd0b308fe28` docs(specs): add the implementation brief and the agent prompts, name the AI tools
 - `34258f4b63359563694c6237304fa9b39045a7e7` docs(readme): trial before verdict in the diagram, state the account B and Unichain address bindings
 - `89a11459c03db127e45594fddeeda735f9d2b1bb` docs(video): 10 cuts, escrow cut removed, cut 5 says recorded run, cut 8 points at third_party
+- `80a5d3321d329d1b1862f104d9ec4f307e250c96` docs(readme): list the 2026-12-05 docs, test and spec commits
+- `cb65dcd900d296bc592d6e14a69854faa33069ea` docs: publication note on the brief, AI names from the commit trailers, expiry and withinCaps limits
+- `1c5b506d740857a4ac11fd6bab0b0e1e6a487458` docs(video): 9 cuts, 151 seconds, sequence 9 shown once before the Uniswap cut
 
 ## Uniswap
 
