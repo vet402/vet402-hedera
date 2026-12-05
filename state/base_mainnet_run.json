@@ -1,0 +1,21 @@
+{
+  "ran_at": "2026-12-05T11:04:02.750Z",
+  "seller_url": "https://horizonpulse.dev/api/market/quote?url=https%3A%2F%2Fhorizonpulse.dev%2Fapi%2Fpulse",
+  "payer": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+  "chain_id": 8453,
+  "dry_run": true,
+  "check": {
+    "as_of": "2026-12-05T11:04:03.080Z",
+    "recommendation": null,
+    "reason_codes": [],
+    "verified_terms": null,
+    "evidence_age": null
+  },
+  "quote": null,
+  "caps": null,
+  "swap_tx": null,
+  "payment_tx": null,
+  "payment_status": null,
+  "stopped": "verdict",
+  "sent": false
+}
