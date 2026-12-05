@@ -4,6 +4,7 @@ import test from "node:test";
 import { BootRefused } from "../../src/boot/network.ts";
 import { encodeMessage, fixtureMessages, topicCreateSpec } from "../../src/hcs/topic.ts";
 import { runTopicAudit, type TopicIo } from "../../src/hcs/topic-live.ts";
+import { STATUS_PATH } from "../../src/live/status.ts";
 
 const seller = "https://fixture.example/seller";
 const sellerHash = "7149c996632971042218d6617fbd20ea86e69084bdf3f65111c73ecd31a38e65";
@@ -77,7 +78,7 @@ test("a network other than testnet stops before the topic", async () => {
 
 test("the live topic matches the spec or the step records waiting", async () => {
   const result = await runTopicAudit();
-  const status = readFileSync("docs/agentic-markets-2026/night1-status.md", "utf8");
+  const status = readFileSync(STATUS_PATH, "utf8");
   if ("waiting" in result) {
     assert.match(status, /^seq 8 waiting$/m);
     return;

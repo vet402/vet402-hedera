@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-export const STATUS_PATH = "docs/agentic-markets-2026/night1-status.md";
+// npm test points VET402_STATUS_PATH at a copy in the OS temp directory, so a test run leaves the repository unchanged.
+export const STATUS_PATH = process.env.VET402_STATUS_PATH ?? "docs/agentic-markets-2026/night1-status.md";
 
 const MAX_SPEND_TINYBARS = 5n * 100_000_000n;
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { STATUS_PATH } from "../../src/live/status.ts";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { BootRefused } from "../../src/boot/network.ts";
@@ -62,7 +63,7 @@ test("a network other than testnet stops before the allowance transaction", asyn
 
 test("the live allowance excess is retained, or the step records waiting", async () => {
   const result = await runAllowanceExcess();
-  const status = readFileSync("docs/agentic-markets-2026/night1-status.md", "utf8");
+  const status = readFileSync(STATUS_PATH, "utf8");
   if ("waiting" in result) {
     assert.match(status, /^seq 7 waiting$/m);
     return;

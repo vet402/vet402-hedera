@@ -4,6 +4,7 @@ import test from "node:test";
 import { BootRefused } from "../../src/boot/network.ts";
 import { fixtureMessages } from "../../src/hcs/topic.ts";
 import { auditRowsMatch, runMirrorVerify, type MirrorMessage, type VerifyIo } from "../../src/hcs/verify.ts";
+import { STATUS_PATH } from "../../src/live/status.ts";
 
 const seller = "https://fixture.example/seller";
 
@@ -67,7 +68,7 @@ test("a network other than testnet stops before the mirror read", async () => {
 
 test("the live topic rows equal the mirror rows or the step records waiting", async () => {
   const result = await runMirrorVerify();
-  const status = readFileSync("docs/agentic-markets-2026/night1-status.md", "utf8");
+  const status = readFileSync(STATUS_PATH, "utf8");
   if ("waiting" in result) {
     assert.match(status, /^seq 9 waiting$/m);
     return;

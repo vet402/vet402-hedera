@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { STATUS_PATH } from "../../src/live/status.ts";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -500,6 +501,6 @@ test("a network other than testnet stops before a trial", async () => {
 test("the live step records waiting and sends nothing", async () => {
   const result = await runVerifyNow();
   assert.deepEqual(result, { waiting: true });
-  const status = readFileSync("docs/agentic-markets-2026/night1-status.md", "utf8");
+  const status = readFileSync(STATUS_PATH, "utf8");
   assert.match(status, /^seq 10 waiting$/m);
 });

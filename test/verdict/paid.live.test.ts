@@ -3,6 +3,7 @@ import test from "node:test";
 import { BootRefused } from "../../src/boot/network.ts";
 import { readFileSync } from "node:fs";
 import { runPaidVerdictPayment, type PaidLiveIo } from "../../src/verdict/paid-live.ts";
+import { STATUS_PATH } from "../../src/live/status.ts";
 
 const txId = "0.0.11697046@1700000000.000000000";
 
@@ -88,7 +89,7 @@ test("one settled testnet payment is recorded and is not sent again", async () =
 test("the live step pays 0.001 HBAR on testnet or records waiting", async () => {
   const result = await runPaidVerdictPayment();
   if ("waiting" in result) {
-    const status = readFileSync("docs/agentic-markets-2026/night1-status.md", "utf8");
+    const status = readFileSync(STATUS_PATH, "utf8");
     assert.match(status, /^seq 4 waiting$/m);
     return;
   }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { STATUS_PATH } from "../../src/live/status.ts";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { BootRefused } from "../../src/boot/network.ts";
@@ -230,7 +231,7 @@ test("an aligned ABI submits one feedback transaction when the roles are ready",
 
 test("the live step records a feedback transaction or waiting", async () => {
   const result = await runFeedback();
-  const status = readFileSync("docs/agentic-markets-2026/night1-status.md", "utf8");
+  const status = readFileSync(STATUS_PATH, "utf8");
   if ("waiting" in result) {
     assert.match(status, /^seq 11 waiting$/m);
     return;
