@@ -251,10 +251,10 @@ Line numbers below were read from this worktree on 2026-12-05.
 - `payWithAnyToken`: `src/uniswap/payWithAnyToken.ts` lines 42-108. It accepts chain id 1301 (line 5) and 8453 (line 6).
 - ALLOW check before any Trading API call: `src/uniswap/payWithAnyToken.ts` lines 45-47, implemented by `deliveryAllowed` at lines 116-133
 - Quote `type` and `amount`: `src/uniswap/payWithAnyToken.ts` lines 78-79. EXACT_OUTPUT sends the tokenOut amount.
-- Base mainnet: the vet402 verdict must be ALLOW at `scripts/uniswap-base-mainnet.ts` line 371, and the live 402 must match the recorded terms at line 376
-- Caps: the x402 price at line 381 and the quoted ETH plus gas at line 454. A send needs `DRY_RUN=0` (line 455) and `BASE_MAINNET_APPROVED` (line 456)
-- EXACT_OUTPUT quote: `scripts/uniswap-base-mainnet.ts` line 403. Swap: line 467. USDC received check: line 488
-- x402 payment with the `PAYMENT-SIGNATURE` header and the HTTP 200 check: `scripts/uniswap-base-mainnet.ts` lines 522-533
+- Base mainnet: the vet402 verdict must be ALLOW at `scripts/uniswap-base-mainnet.ts` line 404, a payTo on the vet402 address list stops the run at line 409, and the live 402 must match the recorded terms at line 410
+- Caps: the x402 price at line 415 and the quoted ETH plus gas at line 488. A send needs `DRY_RUN=0` (line 489) and `BASE_MAINNET_APPROVED` (line 490). A fourth live attempt stops at line 501 (`MAX_ATTEMPTS` at line 31)
+- EXACT_OUTPUT quote: `scripts/uniswap-base-mainnet.ts` line 437. Swap: line 504. USDC received check: line 525
+- x402 payment with the `PAYMENT-SIGNATURE` header and the HTTP 200 check: `scripts/uniswap-base-mainnet.ts` lines 559-570
 - v4 hook: `beforeSwap` check at `contracts/src/VetDeliveryHook.sol` lines 41-51. The ALLOW and expiry rule: `contracts/src/VerdictRegistry.sol` lines 29-32. Tests: `contracts/test/VetDeliveryHook.t.sol`
 - Test path seller price, 10000 USDC base units (0.01 USDC): `scripts/uniswap-swap-testnet.ts` lines 15-16
 - Test path: the script reaches the Trading API only when the live HCS verdict is ALLOW, otherwise it stops at `scripts/uniswap-swap-testnet.ts` lines 258-260. EXACT_OUTPUT call: lines 273-283. USDC transfer: `sellerTransfer` at lines 242-249, sent and checked at lines 311-318
