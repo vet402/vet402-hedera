@@ -193,6 +193,33 @@ test("an allowed payee gets an unsigned approval and swap on chain 1301", async 
   });
 });
 
+test("EXACT_OUTPUT quote asks for the tokenOut amount", async () => {
+  const sellerUsdc = "10000";
+  const trading = scripted([
+    { status: 200, body: approvalBody },
+    { status: 200, body: { ...quoteBody, quote: { ...QUOTE, tradeType: "EXACT_OUTPUT" } } },
+    { status: 200, body: swapBody },
+  ]);
+  const result = await payWithAnyToken(
+    input({
+      policy: policy("ALLOW"),
+      fetchImpl: trading.fetchImpl,
+      type: "EXACT_OUTPUT",
+      amount: sellerUsdc,
+      tokenOut: USDC,
+    }),
+  );
+
+  assert.equal(trading.calls[1]?.url, `${TRADING_API}/quote`);
+  assert.equal(trading.calls[1]?.body.type, "EXACT_OUTPUT");
+  assert.equal(trading.calls[1]?.body.amount, sellerUsdc);
+  assert.equal(trading.calls[1]?.body.tokenOut, USDC);
+  assert.equal(trading.calls[1]?.body.tokenIn, HELD);
+  assert.equal(trading.calls[1]?.body.tokenInChainId, UNICHAIN_SEPOLIA);
+  assert.equal(trading.calls[1]?.body.tokenOutChainId, UNICHAIN_SEPOLIA);
+  assert.equal(result.ready, true);
+});
+
 test("a network other than testnet does not call the Trading API", async () => {
   let calls = 0;
   const fetchImpl: typeof fetch = async () => {

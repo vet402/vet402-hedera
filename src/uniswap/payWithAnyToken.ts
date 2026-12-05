@@ -12,12 +12,15 @@ export type UnsignedTx = {
   chainId: 1301;
 };
 
+export type SwapAmountType = "EXACT_INPUT" | "EXACT_OUTPUT";
+
 export type PayWithAnyTokenInput = {
   policy: VetDeliveryPolicy;
   url: string;
   walletAddress: string;
   tokenIn: string;
   amount: string;
+  type?: SwapAmountType;
   tokenOut?: string;
   chainId?: number;
   env?: { HEDERA_NETWORK?: string };
@@ -68,7 +71,8 @@ export async function payWithAnyToken(input: PayWithAnyTokenInput): Promise<PayW
     fetchImpl,
     "/quote",
     {
-      type: "EXACT_INPUT",
+      // EXACT_INPUT amount is tokenIn. EXACT_OUTPUT amount is tokenOut.
+      type: input.type ?? "EXACT_INPUT",
       amount: input.amount,
       tokenInChainId: CHAIN_ID,
       tokenOutChainId: CHAIN_ID,
