@@ -1,3 +1,5 @@
+Published on 2026-12-05 as part of the AI-use disclosure. This brief was written while the repository was private, and its first line and the private-repository wording below are the original text.
+
 This file stays out of the repository. Do not commit it.
 
 # First-night build brief
