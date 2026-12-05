@@ -128,6 +128,7 @@
       if (message.kind === "policy_changed") return field(message.policy_change);
       if (message.kind === "daily_root") return field(message.daily_root);
       if (message.kind === "budget_reached") return field(message.cap);
+      if (message.kind === "external_settlement") return "verdict " + field(message.verdict) + ", paid on " + field(message.settled_on) + " in " + field(message.payment_tx).slice(0, 12) + "...";
       return "";
     }
 
@@ -165,6 +166,9 @@
         note.textContent = "Sequences 1-6 are test fixtures. Sequences 7-9 are the live testnet run on " + unique.join(" and ") + ".";
       } else {
         note.textContent = "Sequences 1-6 are test fixtures.";
+      }
+      if (decoded.some((item) => item.payload.kind === "external_settlement")) {
+        note.textContent += " The external_settlement row records a payment that settled on Base mainnet. HCS is the audit log for a payment that settled on another chain.";
       }
       const table = document.createElement("table");
       const headRow = document.createElement("tr");

@@ -19,6 +19,10 @@ On 2026-12-05 vet402 paid a third-party x402 seller on Base mainnet (chainId 845
 | Uniswap EXACT_OUTPUT swap, native ETH to exactly 5000 USDC units | 2026-12-05T11:12:34Z | [`0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac`](https://basescan.org/tx/0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac) | status 0x1. USDC Transfer of 5000 to the payer `0x6db137549302E9b98abcB2a275b642f485895E2d` |
 | x402 payment to the seller (EIP-3009 transferWithAuthorization, settled by the seller's facilitator) | 2026-12-05T11:12:40Z | [`0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab`](https://basescan.org/tx/0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab) | status 0x1. USDC Transfer of 5000 from the payer to `0x5b32c973596078a967562ca652761404f19be0e9`. The seller answered HTTP 200 with a JSON body |
 
+## HCS record
+
+On 2026-12-05 at 11:41:31Z topic `0.0.11716583` sequence 10 recorded the Base mainnet run (verdict ALLOW, check time, both Base hashes, chain `eip155:8453`). HCS is the audit log for a payment that settled on another chain. Transaction `0.0.11697046-1796470888-236880090` read back from the testnet mirror as CONSENSUSSUBMITMESSAGE SUCCESS. The message `third_party` is the sha256 of `https://horizonpulse.dev/api/market/quote`. The script is `scripts/hcs-base-record.ts`.
+
 ## Spend
 
 The payer held 0.001 ETH before the run and 0.000995185874621746 ETH after it. The run spent 0.000004814125378254 ETH, about 0.0067 USD at the quote's 1399.375 USD per ETH. That covers the ETH sold in the swap and the swap gas. The 5000 USDC units the swap made went to the seller. The payment gas was paid by the seller's facilitator.

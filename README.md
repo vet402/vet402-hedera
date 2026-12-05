@@ -83,7 +83,7 @@ Environment: `DRY_RUN`, `UNISWAP_API_KEY`. A live run also reads `BASE_MAINNET_A
 
 Testnet accounts: A `0.0.11697046` is vet402. B `0.0.11697054` is the stand-in seller. C `0.0.11728467` is the agent. D `0.0.11741254` is a new account with no delivery record, created on 2026-12-05.
 
-The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.11716583` sequences 1-9 from the mirror and marks sequences 1-6 as `test fixture` (`public/hedera.html` lines 165, 167, and 192).
+The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.11716583` sequences 1-9 from the mirror and marks sequences 1-6 as `test fixture` (`public/hedera.html` lines 166, 168, and 196).
 
 | What | When | ID | Link |
 |---|---|---|---|
@@ -105,6 +105,7 @@ The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.1171658
 | Base mainnet. x402 v2 exact payment of those 5000 USDC units to the third-party seller `horizonpulse.dev` (payTo `0x5b32c973596078a967562ca652761404f19be0e9`). Receipt status `0x1`. The seller answered HTTP 200. | 2026-12-05T11:12:40Z | `0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab` | [BaseScan](https://basescan.org/tx/0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab) |
 | Uniswap v4 hook on Unichain Sepolia. `VetDeliveryHook.beforeSwap` reverted the swap with `SellerNotAllowed` while the seller key was UNPROVEN (eth_call, revert data in the record). `VerdictRegistry.setVerdict` then stored ALLOW. Record: `docs/agentic-markets-2026/V4_HOOK_TESTNET.md`. | 2026-12-05T11:04:37Z | `0xe9ab2632a53123ab667a28d61fcde1feadf043ab7d94c2f4e5636976fdd4f0ef` | [Uniscan](https://sepolia.uniscan.xyz/tx/0xe9ab2632a53123ab667a28d61fcde1feadf043ab7d94c2f4e5636976fdd4f0ef) |
 | The same v4 swap through the hook after ALLOW. Receipt status `0x1`. Hook `0x302548d557cB65FC4579523B94899f56E1328080`. | 2026-12-05T11:04:56Z | `0x2380aedf1b972b8fd9618796f56808046fe76eb08845d61bbf5d856bc5a20d9e` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x2380aedf1b972b8fd9618796f56808046fe76eb08845d61bbf5d856bc5a20d9e) |
+| HCS sequence 10 on topic `0.0.11716583`, kind `external_settlement`. It records the Base mainnet run: verdict ALLOW at 2026-12-05T11:12:29Z, swap and payment hashes, chain `eip155:8453`. HCS is the audit log for a payment that settled on another chain. | 2026-12-05T11:41:31Z | `0.0.11697046-1796470888-236880090` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796470888-236880090) |
 | Test path. Uniswap EXACT_OUTPUT swap on Unichain Sepolia, chain id 1301. 10000 USDC base units. Receipt status `0x1`. | 2026-12-05T06:46:22Z | `0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c) |
 | Test path. USDC transfer of 10000 units to seller B's key address on Unichain Sepolia `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573`. Receipt status `0x1`. | 2026-12-05T06:46:24Z | `0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829) |
 | Test path. Earlier Uniswap swap after a fixed ALLOW. Recorded in `FEEDBACK.md`. | see `FEEDBACK.md` | `0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b) |
@@ -241,6 +242,8 @@ Commits in this repository. The same commit is listed again when it also belongs
 ## Uniswap
 
 On 2026-12-05 vet402 paid a third-party x402 seller on Base mainnet with USDC that a Uniswap Trading API swap had made for that exact price. `scripts/uniswap-base-mainnet.ts` reads the vet402 verdict first and goes on only for ALLOW whose recorded terms match the live 402. It then asks the Trading API for an EXACT_OUTPUT quote of exactly the seller's USDC amount, sends the swap, checks the USDC Transfer in the receipt, and pays the seller with an x402 v2 exact payment. Swap [`0xff16afa2`](https://basescan.org/tx/0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac) and payment [`0x8524bc6d`](https://basescan.org/tx/0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab) both have receipt status `0x1`. The record is `docs/agentic-markets-2026/UNISWAP_BASE_MAINNET.md`.
+
+On 2026-12-05 at 11:41:31Z topic `0.0.11716583` sequence 10 recorded the Base mainnet run (verdict ALLOW, check time, both Base hashes, chain `eip155:8453`). HCS is the audit log for a payment that settled on another chain. The script is `scripts/hcs-base-record.ts`.
 
 The Unichain Sepolia runs stay as the test path.
 

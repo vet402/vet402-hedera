@@ -25,6 +25,8 @@ spend A 353694
 spend A 626746
 spend B 27715110
 spend A 112019714
+spend A 1037907
+hcs seq 10 external_settlement 0.0.11697046-1796470888-236880090 https://hashscan.io/testnet/transaction/0.0.11697046-1796470888-236880090
 agentkit create D 0.0.11741254 via 0.0.11697046-1796453306-819677508 https://hashscan.io/testnet/transaction/0.0.11697046-1796453306-819677508
 seq 11b feedback 0.0.11697054@1796452723.946239306 https://hashscan.io/testnet/transaction/0.0.11697054-1796452723-946239306
 seq 10 waiting
