@@ -139,7 +139,7 @@ Speech:
 
 1:46-1:56. 10 seconds.
 
-Picture: After ALLOW, the receipts of the two Base mainnet transactions from 2026-12-05: the Uniswap Trading API EXACT_OUTPUT swap `0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac` that made exactly 5000 USDC units, then the x402 payment `0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab` of those units to the third-party seller horizonpulse.dev. The Unichain Sepolia runs are the test path and are not shown.
+Picture: For the first 2 seconds a box reads `vet402 verdict ALLOW` and `2026-12-05T11:12:29Z`, the check.as_of of the verdict read before the swap. After ALLOW, the receipts of the two Base mainnet transactions from 2026-12-05: the Uniswap Trading API EXACT_OUTPUT swap `0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac` that made exactly 5000 USDC units, then the x402 payment `0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab` of those units to the third-party seller horizonpulse.dev. The Unichain Sepolia runs are the test path and are not shown.
 
 Speech:
 
