@@ -1,7 +1,7 @@
 // Base mainnet entry. It does not read HEDERA_NETWORK.
 // A chain send runs only when BASE_MAINNET_APPROVED is 2026-12-05 and DRY_RUN is 0.
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JsonRpcProvider, Wallet, getAddress } from "ethers";
@@ -120,13 +120,14 @@ function integerString(value: unknown): string | null {
   return null;
 }
 
-function readAttempts(path: string | undefined): number {
-  if (path === undefined) return 0;
+// A missing file means no live attempt yet. A file that exists but does not parse counts as the cap, so the run stops.
+export function readAttempts(path: string | undefined): number {
+  if (path === undefined || !existsSync(path)) return 0;
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8")) as { live_attempts?: unknown };
-    return typeof parsed.live_attempts === "number" ? parsed.live_attempts : 0;
+    return typeof parsed.live_attempts === "number" ? parsed.live_attempts : MAX_ATTEMPTS;
   } catch {
-    return 0;
+    return MAX_ATTEMPTS;
   }
 }
 

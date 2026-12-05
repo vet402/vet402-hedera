@@ -8,6 +8,7 @@ import { gasUsdOf } from "../../src/uniswap/quoteSpend.ts";
 import {
   MAX_ATTEMPTS,
   PAYER,
+  readAttempts,
   SELLER_URL,
   runBaseMainnet,
   vet402CheckUrl,
@@ -465,4 +466,12 @@ test("a fourth live attempt stops before send", async () => {
   assert.equal(result.stopped, "attempts");
   assert.equal(sent, 0);
   assert.equal(JSON.parse(readFileSync(attemptsPath, "utf8")).live_attempts, MAX_ATTEMPTS);
+});
+
+test("a broken attempts file counts as the cap, and a missing one as zero", () => {
+  const dir = mkdtempSync(join(tmpdir(), "vet402-attempts-"));
+  const broken = join(dir, "broken.json");
+  writeFileSync(broken, "{not json");
+  assert.equal(readAttempts(broken), MAX_ATTEMPTS);
+  assert.equal(readAttempts(join(dir, "missing.json")), 0);
 });
