@@ -214,11 +214,23 @@ test("an unpaid verdict request returns HTTP 402 and the page omits Scene A", as
   const verdict = await dispatch("GET", `/api/hedera/verdict?url=${encodeURIComponent(seller)}`);
   assert.equal(verdict.status, 402);
   assert.equal(verdict.contentType.startsWith("application/json"), true);
-  assert.deepEqual(JSON.parse(verdict.body), { priceHbar: "0.001", asset: "HBAR" });
+  assert.deepEqual(JSON.parse(verdict.body), {
+    x402Version: 1,
+    accepts: [
+      {
+        scheme: "exact",
+        network: "hedera-testnet",
+        payTo: "0.0.11697046",
+        maxAmountRequired: "100000",
+        asset: "HBAR",
+        resource: "/api/hedera/verdict",
+      },
+    ],
+    note: "payment acceptance is not live on this public host",
+  });
 
   const catalog = await dispatch("GET", "/api/hedera/catalog");
-  assert.equal(catalog.status, 200);
-  assert.deepEqual(JSON.parse(catalog.body), { thirdParties: 0, hcsThirdParties: 0 });
+  assert.equal(catalog.status, 404);
 
   const page = await dispatch("GET", "/hedera");
   assert.equal(page.status, 200);

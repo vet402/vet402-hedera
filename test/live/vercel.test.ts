@@ -22,7 +22,7 @@ describe("the Vercel entry", { concurrency: false }, () => {
     );
     assert.equal(verdict.status, 402);
     assert.equal(verdict.headers.get("content-type")?.startsWith("application/json"), true);
-    assert.deepEqual(await verdict.json(), { priceHbar: "0.001", asset: "HBAR" });
+    assert.equal((await verdict.json()).accepts[0].payTo, "0.0.11697046");
   });
 
   test("a rewrite that passes path still serves the page and the unpaid verdict", async () => {
@@ -36,7 +36,7 @@ describe("the Vercel entry", { concurrency: false }, () => {
       ),
     );
     assert.equal(verdict.status, 402);
-    assert.deepEqual(await verdict.json(), { priceHbar: "0.001", asset: "HBAR" });
+    assert.equal((await verdict.json()).accepts[0].payTo, "0.0.11697046");
   });
 
   test("without operator env, the demo reads the mirror, returns 503 waiting, and then rate-limits", async () => {

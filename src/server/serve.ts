@@ -3,12 +3,26 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gate, BootRefused } from "../boot/network.ts";
-import { countThirdParties } from "../catalog/count.ts";
 import { demoRun, type DemoIo } from "../demo/run.ts";
 import { readMirrorAccount } from "../live/mirror.ts";
 import { paidVerdict } from "../verdict/paid.ts";
 
 let lastDemoAt: number | null = null;
+
+export const UNPAID_VERDICT_OFFER = {
+  x402Version: 1,
+  accepts: [
+    {
+      scheme: "exact",
+      network: "hedera-testnet",
+      payTo: "0.0.11697046",
+      maxAmountRequired: "100000",
+      asset: "HBAR",
+      resource: "/api/hedera/verdict",
+    },
+  ],
+  note: "payment acceptance is not live on this public host",
+} as const;
 
 export async function dispatch(
   method: string,
@@ -47,15 +61,7 @@ export async function dispatch(
     });
     return {
       status: result.status,
-      body: JSON.stringify(result.body),
-      contentType: "application/json; charset=utf-8",
-    };
-  }
-
-  if (method === "GET" && path === "/api/hedera/catalog") {
-    return {
-      status: 200,
-      body: JSON.stringify(countThirdParties([], [])),
+      body: JSON.stringify(result.status === 402 ? UNPAID_VERDICT_OFFER : result.body),
       contentType: "application/json; charset=utf-8",
     };
   }

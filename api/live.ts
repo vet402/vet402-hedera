@@ -1,6 +1,6 @@
 import { dispatch } from "../src/server/serve.ts";
 
-const PATHS = new Set(["/hedera", "/api/hedera/verdict", "/api/hedera/catalog", "/api/hedera/demo/run"]);
+const PATHS = new Set(["/hedera", "/api/hedera/verdict", "/api/hedera/demo/run"]);
 
 export function targetUrl(request: Request): string {
   const url = new URL(request.url);
