@@ -37,9 +37,6 @@ test("BLOCK calls the signature function zero times", async () => {
   await attempt(policy, "transfer_hbar_tool", blockedUrl, () => {
     signatures += 1;
   });
-  await attempt(policy, "x402_tool", blockedUrl, () => {
-    signatures += 1;
-  });
 
   assert.equal(verifyCalls, 0);
   assert.equal(signatures, 0);

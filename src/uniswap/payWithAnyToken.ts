@@ -106,6 +106,7 @@ export async function payWithAnyToken(input: PayWithAnyTokenInput): Promise<PayW
 
 async function deliveryAllowed(policy: VetDeliveryPolicy, url: string): Promise<boolean> {
   try {
+    // The policy applies to transfer_hbar_tool and reads the seller URL from rawParams.
     await policy.preToolExecutionHook(
       {
         context: {},
@@ -113,7 +114,7 @@ async function deliveryAllowed(policy: VetDeliveryPolicy, url: string): Promise<
         client: {},
         toolType: "transaction",
       },
-      "x402_tool",
+      "transfer_hbar_tool",
     );
     return true;
   } catch (error) {
