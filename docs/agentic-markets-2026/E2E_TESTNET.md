@@ -37,3 +37,5 @@ The marks that separate these rows from the six fixture messages are `"fixture":
 The runMirrorVerify rows match the expected sequence that includes the messages this run sent. auditRowsMatch is true.
 
 Unichain Sepolia (chainId 1301) swap after the live HCS verdict on topic 0.0.11716583 sequence 8 (fixture false, ALLOW): native ETH to USDC, 0.001 ETH, receipt status 1, tx 0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a https://sepolia.uniscan.xyz/tx/0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a
+
+On 2026-12-05 vet402 gave ERC-8004 feedback for agent 536 from account 0.0.11697054 with score 100 and feedbackUri https://raw.githubusercontent.com/vet402/vet402-hedera/main/docs/agentic-markets-2026/erc8004/feedback-delivery.json. Transaction 0.0.11697054@1796452723.946239306 https://hashscan.io/testnet/transaction/0.0.11697054-1796452723-946239306 read back from the testnet mirror as SUCCESS.
