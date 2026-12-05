@@ -128,7 +128,7 @@
       if (message.kind === "policy_changed") return field(message.policy_change);
       if (message.kind === "daily_root") return field(message.daily_root);
       if (message.kind === "budget_reached") return field(message.cap);
-      if (message.kind === "external_settlement") return "verdict " + field(message.verdict) + ", paid on " + field(message.settled_on) + " in " + field(message.payment_tx).slice(0, 12) + "...";
+      if (message.kind === "external_settlement") return field(message.verdict) + ", paid on " + field(message.settled_on);
       return "";
     }
 
