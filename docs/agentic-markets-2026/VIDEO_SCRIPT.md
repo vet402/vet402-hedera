@@ -14,7 +14,7 @@ Cut 5 shows the run recorded on 2026-12-04. The video does not send a new transa
 | 4 | 0:39 | 0:58 | 19 | 43 | 18.43 |
 | 5 | 0:58 | 1:31 | 33 | 53 | 22.71 |
 | 6 | 1:31 | 1:46 | 15 | 23 | 9.86 |
-| 7 | 1:46 | 1:56 | 10 | 14 | 6.00 |
+| 7 | 1:46 | 1:56 | 10 | 20 | 8.57 |
 | 8 | 1:56 | 2:14 | 18 | 23 | 9.86 |
 | 9 | 2:14 | 2:31 | 17 | 9 | 3.86 |
 
@@ -139,13 +139,11 @@ Speech:
 
 1:46-1:56. 10 seconds.
 
-Picture: After ALLOW, the receipts of the two Unichain Sepolia transactions from 2026-12-05: the EXACT_OUTPUT swap `0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c` that made exactly 10000 USDC units, then the USDC transfer `0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829` to seller B's key address.
+Picture: After ALLOW, the receipts of the two Base mainnet transactions from 2026-12-05: the Uniswap Trading API EXACT_OUTPUT swap `0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac` that made exactly 5000 USDC units, then the x402 payment `0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab` of those units to the third-party seller horizonpulse.dev. The Unichain Sepolia runs are the test path and are not shown.
 
 Speech:
 
-"After ALLOW only, Uniswap makes the seller's exact USDC price."
-
-"vet402 pays that USDC."
+"On Base mainnet, Uniswap turns ETH into the exact USDC price, and vet402 pays the seller only after an ALLOW."
 
 
 ## Cut 8
