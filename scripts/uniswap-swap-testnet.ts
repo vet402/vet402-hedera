@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
-import fs from "node:fs";
-import { Wallet, JsonRpcProvider, getAddress } from "ethers";
+import fs, { realpathSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Wallet, JsonRpcProvider, getAddress, Interface } from "ethers";
 import { VetDeliveryPolicy, type PayeeVerdict } from "../src/policy/VetDeliveryPolicy.ts";
 import { payWithAnyToken, type UnsignedTx } from "../src/uniswap/payWithAnyToken.ts";
 
@@ -10,21 +12,24 @@ const EXPLORER = "https://sepolia.uniscan.xyz/tx/";
 const WALLET = getAddress("0x6db137549302E9b98abcB2a275b642f485895E2d");
 const NATIVE_ETH = "0x0000000000000000000000000000000000000000";
 const USDC = "0x31d0220469e10c4E71834a79b1f276d740d3768F";
-const AMOUNT_WEI = 10n ** 15n;
+// 0.01 USDC in 6-decimal base units. EXACT_OUTPUT asks for this tokenOut amount.
+export const SELLER_PRICE_USDC_UNITS = 10000n;
 const FEE_CAP_WEI = 2n * 10n ** 15n;
+const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
 // Account B (0.0.11697054) stand-in from docs/agentic-markets-2026/E2E_TESTNET.md.
-// readVerdict uses the latest HCS verdict on this topic with fixture false.
+const SELLER_B = getAddress("0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573");
+
 const TOPIC_ID = "0.0.11716583";
 const MIRROR_ORIGIN = "https://testnet.mirrornode.hedera.com";
 const SELLER_URL = "http://127.0.0.1:56212/resource";
 
-type MirrorMessage = {
-  sequence_number: number;
-  message: string;
-};
+const ERC20 = new Interface([
+  "function balanceOf(address) view returns (uint256)",
+  "function transfer(address to, uint256 amount) returns (bool)",
+]);
 
-type TopicRow = {
+export type TopicRow = {
   sequence: number;
   kind: string;
   fixtureFalse: boolean;
@@ -32,10 +37,20 @@ type TopicRow = {
   thirdParty: string;
 };
 
-type LiveVerdict = {
-  sequence: number;
+export type SellerJudgment = {
+  sequence: number | null;
   to: PayeeVerdict;
-  sellerHash: string;
+};
+
+export type TransferLog = {
+  address?: string;
+  topics?: string[];
+  data?: string;
+};
+
+type MirrorMessage = {
+  sequence_number: number;
+  message: string;
 };
 
 function redact(value: unknown): string {
@@ -45,6 +60,15 @@ function redact(value: unknown): string {
 function fail(message: string): never {
   process.stderr.write(`${redact(message)}\n`);
   process.exit(1);
+}
+
+export function isScriptEntry(moduleUrl: string, argv1: string | undefined): boolean {
+  if (argv1 === undefined || argv1.length === 0) return false;
+  try {
+    return realpathSync(fileURLToPath(moduleUrl)) === realpathSync(resolve(argv1));
+  } catch {
+    return false;
+  }
 }
 
 function asWei(value: string): bigint {
@@ -111,25 +135,56 @@ function parseMessage(message: MirrorMessage): TopicRow | null {
   };
 }
 
-function latestFixtureFalseVerdict(rows: TopicRow[]): LiveVerdict {
-  const verdicts = rows.filter((row) => row.kind === "verdict" && row.fixtureFalse);
-  if (verdicts.length === 0) fail("no fixture-false verdict");
-  const latest = verdicts.reduce((left, right) => (left.sequence > right.sequence ? left : right));
-  if (latest.to !== "ALLOW" && latest.to !== "UNPROVEN" && latest.to !== "BLOCK") {
-    fail(`verdict sequence ${latest.sequence} is not a payee verdict`);
+function nearestPurchaseBefore(rows: TopicRow[], sequence: number): TopicRow | null {
+  let nearest: TopicRow | null = null;
+  for (const row of rows) {
+    if (row.kind !== "purchase" || !row.fixtureFalse) continue;
+    if (row.sequence >= sequence || row.thirdParty.length === 0) continue;
+    if (nearest === null || row.sequence > nearest.sequence) nearest = row;
   }
-  const purchases = rows.filter(
-    (row) =>
-      row.kind === "purchase" && row.fixtureFalse && row.sequence < latest.sequence && row.thirdParty.length > 0,
-  );
-  if (purchases.length === 0) fail(`verdict sequence ${latest.sequence} has no seller`);
-  const purchase = purchases.reduce((left, right) => (left.sequence > right.sequence ? left : right));
-  return { sequence: latest.sequence, to: latest.to, sellerHash: purchase.thirdParty };
+  return nearest;
 }
 
-function verdictForSeller(live: LiveVerdict, url: string): PayeeVerdict {
-  if (sha256(url) !== live.sellerHash) return "UNPROVEN";
-  return live.to;
+export function verdictAfterSellerPurchase(rows: TopicRow[], sellerHash: string): SellerJudgment {
+  const wanted = sellerHash.toLowerCase();
+  const verdicts = rows
+    .filter((row) => row.kind === "verdict" && row.fixtureFalse)
+    .sort((left, right) => right.sequence - left.sequence);
+  for (const verdict of verdicts) {
+    const prior = nearestPurchaseBefore(rows, verdict.sequence);
+    if (prior === null || prior.thirdParty.toLowerCase() !== wanted) continue;
+    if (verdict.to !== "ALLOW" && verdict.to !== "UNPROVEN" && verdict.to !== "BLOCK") {
+      return { sequence: null, to: "UNPROVEN" };
+    }
+    return { sequence: verdict.sequence, to: verdict.to };
+  }
+  return { sequence: null, to: "UNPROVEN" };
+}
+
+function topicAddress(topic: string | undefined): string {
+  if (typeof topic !== "string") return "";
+  const hex = topic.toLowerCase();
+  if (!/^0x[0-9a-f]{64}$/.test(hex)) return "";
+  return `0x${hex.slice(-40)}`;
+}
+
+export function transferPaysSeller(
+  logs: TransferLog[],
+  token: string,
+  seller: string,
+  amount: bigint,
+): boolean {
+  const tokenHex = token.toLowerCase();
+  const sellerHex = seller.toLowerCase();
+  for (const log of logs) {
+    if (String(log.address ?? "").toLowerCase() !== tokenHex) continue;
+    const topics = log.topics ?? [];
+    if (String(topics[0] ?? "").toLowerCase() !== TRANSFER_TOPIC) continue;
+    if (topicAddress(topics[2]) !== sellerHex) continue;
+    if (typeof log.data !== "string" || !/^0x[0-9a-fA-F]+$/.test(log.data)) continue;
+    if (BigInt(log.data) === amount) return true;
+  }
+  return false;
 }
 
 function loadDeployerKey(): string {
@@ -152,13 +207,9 @@ async function assertChain(provider: JsonRpcProvider): Promise<void> {
   if (BigInt(raw) !== BigInt(CHAIN_ID)) fail(`eth_chainId ${raw}`);
 }
 
-async function sendOnUnichain(
-  wallet: Wallet,
-  tx: UnsignedTx,
-  value: bigint,
-): Promise<string> {
+async function sendOnUnichain(wallet: Wallet, tx: UnsignedTx, value: bigint): Promise<string> {
   if (tx.chainId !== CHAIN_ID) fail(`refusing chain ${tx.chainId}`);
-  if (!tx.data || tx.data === "0x") fail("refusing a swap with empty calldata");
+  if (!tx.data || tx.data === "0x") fail("refusing empty calldata");
   const code = await wallet.provider!.getCode(tx.to);
   if (code === "0x") fail(`refusing an EOA destination ${tx.to}`);
   const gas = await wallet.estimateGas({ to: tx.to, data: tx.data, value, chainId: CHAIN_ID });
@@ -182,56 +233,93 @@ async function sendOnUnichain(
   return sent.hash;
 }
 
-if (process.env.HEDERA_NETWORK !== "testnet") fail("refusing to start");
-
-const topicRows = await readTopic(TOPIC_ID);
-const live = latestFixtureFalseVerdict(topicRows);
-const verdict = verdictForSeller(live, SELLER_URL);
-process.stdout.write(`hcs sequence=${live.sequence} verdict=${verdict}\n`);
-if (verdict !== "ALLOW") {
-  fail(`stopping before Trading API sequence=${live.sequence} verdict=${verdict}`);
+async function usdcBalance(provider: JsonRpcProvider): Promise<bigint> {
+  const data = ERC20.encodeFunctionData("balanceOf", [WALLET]);
+  const raw = await provider.call({ to: USDC, data });
+  return BigInt(raw);
 }
 
-const key = loadDeployerKey();
-const provider = new JsonRpcProvider(RPC, CHAIN_ID, { staticNetwork: true });
-await assertChain(provider);
-const wallet = new Wallet(key, provider);
-if (getAddress(wallet.address) !== WALLET) fail("key does not match deployer address");
-
-const balance = await provider.getBalance(WALLET);
-if (balance < AMOUNT_WEI) fail(`balance ${balance} is below 0.001 ETH`);
-
-const policy = new VetDeliveryPolicy({
-  readVerdict: (url) => verdictForSeller(live, url),
-  verifyNow: async () => fail("refusing verify-now after the live HCS read"),
-  withinCaps: () => true,
-});
-const built = await payWithAnyToken({
-  policy,
-  url: SELLER_URL,
-  walletAddress: WALLET,
-  tokenIn: NATIVE_ETH,
-  tokenOut: USDC,
-  amount: AMOUNT_WEI.toString(),
-  chainId: CHAIN_ID,
-  env: { HEDERA_NETWORK: "testnet" },
-});
-
-if (!built.ready) {
-  const status = "status" in built ? ` status=${built.status}` : "";
-  fail(`swap not built reason=${built.reason}${status}`);
-}
-if (built.chainId !== CHAIN_ID || built.sent !== false) fail("unexpected payWithAnyToken result");
-
-if (built.approval !== null) {
-  const approvalValue = asWei(built.approval.value);
-  if (approvalValue !== 0n) fail("refusing an approval that moves ETH");
-  process.stdout.write(`approval to=${built.approval.to}\n`);
-  await sendOnUnichain(wallet, built.approval, 0n);
+function sellerTransfer(): UnsignedTx {
+  return {
+    to: USDC,
+    data: ERC20.encodeFunctionData("transfer", [SELLER_B, SELLER_PRICE_USDC_UNITS]),
+    value: "0x0",
+    chainId: CHAIN_ID,
+  };
 }
 
-const swapValue = asWei(built.swap.value);
-if (swapValue !== AMOUNT_WEI) fail(`refusing swap value ${swapValue}`);
-process.stdout.write(`swap to=${built.swap.to} value_wei=${swapValue}\n`);
-const hash = await sendOnUnichain(wallet, built.swap, swapValue);
-process.stdout.write(`explorer ${EXPLORER}${hash}\n`);
+async function main(): Promise<void> {
+  if (process.env.HEDERA_NETWORK !== "testnet") fail("refusing to start");
+
+  const topicRows = await readTopic(TOPIC_ID);
+  const live = verdictAfterSellerPurchase(topicRows, sha256(SELLER_URL));
+  const sequence = live.sequence === null ? "none" : String(live.sequence);
+  process.stdout.write(`hcs sequence=${sequence} verdict=${live.to}\n`);
+  if (live.to !== "ALLOW") {
+    fail(`stopping before Trading API sequence=${sequence} verdict=${live.to}`);
+  }
+
+  const key = loadDeployerKey();
+  const provider = new JsonRpcProvider(RPC, CHAIN_ID, { staticNetwork: true });
+  await assertChain(provider);
+  const wallet = new Wallet(key, provider);
+  if (getAddress(wallet.address) !== WALLET) fail("key does not match deployer address");
+
+  const policy = new VetDeliveryPolicy({
+    readVerdict: (url) => verdictAfterSellerPurchase(topicRows, sha256(url)).to,
+    verifyNow: async () => fail("refusing verify-now after the live HCS read"),
+    withinCaps: () => true,
+  });
+  const built = await payWithAnyToken({
+    policy,
+    url: SELLER_URL,
+    walletAddress: WALLET,
+    tokenIn: NATIVE_ETH,
+    tokenOut: USDC,
+    type: "EXACT_OUTPUT",
+    amount: SELLER_PRICE_USDC_UNITS.toString(),
+    chainId: CHAIN_ID,
+    env: { HEDERA_NETWORK: "testnet" },
+  });
+
+  if (!built.ready) {
+    const status = "status" in built ? ` status=${built.status}` : "";
+    fail(`swap not built reason=${built.reason}${status}`);
+  }
+  if (built.chainId !== CHAIN_ID || built.sent !== false) fail("unexpected payWithAnyToken result");
+
+  if (built.approval !== null) {
+    const approvalValue = asWei(built.approval.value);
+    if (approvalValue !== 0n) fail("refusing an approval that moves ETH");
+    process.stdout.write(`approval to=${built.approval.to}\n`);
+    await sendOnUnichain(wallet, built.approval, 0n);
+  }
+
+  const swapValue = asWei(built.swap.value);
+  if (swapValue <= 0n) fail("refusing a native swap that sends no ETH");
+  const balance = await provider.getBalance(WALLET);
+  if (balance < swapValue + FEE_CAP_WEI) {
+    fail(`balance ${balance} cannot cover swap value ${swapValue} and the fee cap`);
+  }
+  process.stdout.write(`swap to=${built.swap.to} value_wei=${swapValue} amount_usdc=${SELLER_PRICE_USDC_UNITS}\n`);
+  const swapHash = await sendOnUnichain(wallet, built.swap, swapValue);
+  process.stdout.write(`swap explorer ${EXPLORER}${swapHash}\n`);
+
+  // The transfer amount is the seller price in USDC base units.
+  const held = await usdcBalance(provider);
+  if (held < SELLER_PRICE_USDC_UNITS) fail(`USDC balance ${held} is below the seller price`);
+  const payment = sellerTransfer();
+  process.stdout.write(`transfer to=${SELLER_B} amount=${SELLER_PRICE_USDC_UNITS}\n`);
+  const transferHash = await sendOnUnichain(wallet, payment, 0n);
+  const transferReceipt = await provider.send("eth_getTransactionReceipt", [transferHash]);
+  if (transferReceipt?.status !== "0x1") fail(`transfer rpc receipt status ${transferReceipt?.status}`);
+  const logs = Array.isArray(transferReceipt.logs) ? (transferReceipt.logs as TransferLog[]) : [];
+  if (!transferPaysSeller(logs, USDC, SELLER_B, SELLER_PRICE_USDC_UNITS)) {
+    fail("transfer log did not pay the seller price");
+  }
+  process.stdout.write(`transfer explorer ${EXPLORER}${transferHash}\n`);
+}
+
+if (isScriptEntry(import.meta.url, process.argv[1])) {
+  await main();
+}
