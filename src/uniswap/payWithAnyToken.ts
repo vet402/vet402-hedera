@@ -3,13 +3,16 @@ import { VetDeliveryPolicy } from "../policy/VetDeliveryPolicy.ts";
 
 const TRADING_API = "https://trade-api.gateway.uniswap.org/v1";
 const CHAIN_ID = 1301;
+const BASE_MAINNET = 8453;
 const PAYMENT_USDC = "0x31d0220469e10c4E71834a79b1f276d740d3768F";
+
+export type TradingChainId = typeof CHAIN_ID | typeof BASE_MAINNET;
 
 export type UnsignedTx = {
   to: string;
   data: string;
   value: string;
-  chainId: 1301;
+  chainId: TradingChainId;
 };
 
 export type SwapAmountType = "EXACT_INPUT" | "EXACT_OUTPUT";
@@ -23,6 +26,7 @@ export type PayWithAnyTokenInput = {
   type?: SwapAmountType;
   tokenOut?: string;
   chainId?: number;
+  slippageTolerance?: number;
   env?: { HEDERA_NETWORK?: string };
   apiKey?: string;
   fetchImpl?: typeof fetch;
@@ -31,7 +35,7 @@ export type PayWithAnyTokenInput = {
 export type PayWithAnyTokenResult =
   | { ready: false; reason: "verdict" | "chain" | "key" }
   | { ready: false; reason: "rate-limit" | "upstream"; status: number }
-  | { ready: true; sent: false; chainId: 1301; approval: UnsignedTx | null; swap: UnsignedTx };
+  | { ready: true; sent: false; chainId: TradingChainId; approval: UnsignedTx | null; swap: UnsignedTx };
 
 type Stop = Extract<PayWithAnyTokenResult, { ready: false }>;
 
@@ -41,9 +45,8 @@ export async function payWithAnyToken(input: PayWithAnyTokenInput): Promise<PayW
   if (!(await deliveryAllowed(input.policy, input.url))) {
     return { ready: false, reason: "verdict" };
   }
-  if (input.chainId !== undefined && input.chainId !== CHAIN_ID) {
-    return { ready: false, reason: "chain" };
-  }
+  const chainId = tradingChain(input.chainId);
+  if (chainId === null) return { ready: false, reason: "chain" };
 
   const apiKey = readApiKey(input.apiKey);
   if (apiKey === undefined) return { ready: false, reason: "key" };
@@ -58,13 +61,13 @@ export async function payWithAnyToken(input: PayWithAnyTokenInput): Promise<PayW
       walletAddress: input.walletAddress,
       token: input.tokenIn,
       amount: input.amount,
-      chainId: CHAIN_ID,
+      chainId,
     },
     apiKey,
   );
   if (!approval.ok) return approval.failure;
 
-  const approvalTx = unsignedCall(field(approval.body, "approval"));
+  const approvalTx = unsignedCall(field(approval.body, "approval"), chainId);
   if (approvalTx === "bad") return { ready: false, reason: "upstream", status: approval.status };
 
   const quoted = await postJson(
@@ -74,12 +77,12 @@ export async function payWithAnyToken(input: PayWithAnyTokenInput): Promise<PayW
       // EXACT_INPUT amount is tokenIn. EXACT_OUTPUT amount is tokenOut.
       type: input.type ?? "EXACT_INPUT",
       amount: input.amount,
-      tokenInChainId: CHAIN_ID,
-      tokenOutChainId: CHAIN_ID,
+      tokenInChainId: chainId,
+      tokenOutChainId: chainId,
       tokenIn: input.tokenIn,
       tokenOut,
       swapper: input.walletAddress,
-      slippageTolerance: 0.5,
+      slippageTolerance: input.slippageTolerance ?? 0.5,
     },
     apiKey,
   );
@@ -96,12 +99,18 @@ export async function payWithAnyToken(input: PayWithAnyTokenInput): Promise<PayW
   );
   if (!swapped.ok) return swapped.failure;
 
-  const swapTx = unsignedCall(field(swapped.body, "swap"));
+  const swapTx = unsignedCall(field(swapped.body, "swap"), chainId);
   if (swapTx === "bad" || swapTx === null) {
     return { ready: false, reason: "upstream", status: swapped.status };
   }
 
-  return { ready: true, sent: false, chainId: CHAIN_ID, approval: approvalTx, swap: swapTx };
+  return { ready: true, sent: false, chainId, approval: approvalTx, swap: swapTx };
+}
+
+function tradingChain(chainId: number | undefined): TradingChainId | null {
+  const resolved = chainId ?? CHAIN_ID;
+  if (resolved === CHAIN_ID || resolved === BASE_MAINNET) return resolved;
+  return null;
 }
 
 async function deliveryAllowed(policy: VetDeliveryPolicy, url: string): Promise<boolean> {
@@ -174,11 +183,11 @@ function quoteObject(body: unknown): Record<string, unknown> | null {
   return quote as Record<string, unknown>;
 }
 
-function unsignedCall(value: unknown): UnsignedTx | null | "bad" {
+function unsignedCall(value: unknown, chainId: TradingChainId): UnsignedTx | null | "bad" {
   if (value === null) return null;
   if (typeof value !== "object" || value === null) return "bad";
   const tx = value as Record<string, unknown>;
   if (typeof tx.to !== "string" || typeof tx.data !== "string" || typeof tx.value !== "string") return "bad";
-  if ("chainId" in tx && tx.chainId !== CHAIN_ID) return "bad";
-  return { to: tx.to, data: tx.data, value: tx.value, chainId: CHAIN_ID };
+  if ("chainId" in tx && tx.chainId !== chainId) return "bad";
+  return { to: tx.to, data: tx.data, value: tx.value, chainId };
 }
