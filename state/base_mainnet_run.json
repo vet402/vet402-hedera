@@ -1,21 +1,56 @@
 {
-  "ran_at": "2026-12-05T11:04:02.750Z",
+  "ran_at": "2026-12-05T11:07:39.412Z",
   "seller_url": "https://horizonpulse.dev/api/market/quote?url=https%3A%2F%2Fhorizonpulse.dev%2Fapi%2Fpulse",
-  "payer": "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670",
+  "payer": "0x6db137549302E9b98abcB2a275b642f485895E2d",
   "chain_id": 8453,
   "dry_run": true,
   "check": {
-    "as_of": "2026-12-05T11:04:03.080Z",
-    "recommendation": null,
-    "reason_codes": [],
-    "verified_terms": null,
-    "evidence_age": null
+    "as_of": "2026-12-05T11:07:39.804Z",
+    "recommendation": "ALLOW",
+    "reason_codes": [
+      "l0_pass",
+      "l1_delivered",
+      "l2_conform"
+    ],
+    "verified_terms": {
+      "purchase_id": "eip155:8453:0xee4b90d680fb46a0dd7cc844d3caa7ccf9f494a64070ddf51128d4df7d2666a3",
+      "pay_to": "0x5b32c973596078a967562ca652761404f19be0e9",
+      "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "amount": "5000",
+      "decimals": 6,
+      "network": "eip155:8453",
+      "scheme": "exact",
+      "protocol": "x402",
+      "verified_at": "2026-12-03T06:01:07.312Z"
+    },
+    "evidence_age": {
+      "last_delivered_at": "2026-12-03T06:01:07.312Z",
+      "days_since_last_delivery": 2.2,
+      "last_paid_test_at": "2026-12-03T06:01:07.312Z",
+      "tier": "fresh",
+      "max_recommendation": "ALLOW",
+      "waived_by_caller": false,
+      "fresh_within_days": 7,
+      "stale_after_days": 30,
+      "text": "Content last came back on a paid test on 2026-12-03, 2.2 days before this answer."
+    }
   },
-  "quote": null,
-  "caps": null,
+  "quote": {
+    "amount_in_wei": "3549320940185",
+    "gas_usd": "0.002931",
+    "eth_usd": "1393.43",
+    "eth_input_usd": "0.004946",
+    "total_usd": "0.007877"
+  },
+  "caps": {
+    "x402_units": "5000",
+    "x402_cap_units": "500000",
+    "total_cap_usd": "4.50",
+    "within": true
+  },
   "swap_tx": null,
   "payment_tx": null,
   "payment_status": null,
-  "stopped": "verdict",
+  "stopped": "dry_run",
   "sent": false
 }

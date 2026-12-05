@@ -1,7 +1,7 @@
 // Base mainnet entry. It does not read HEDERA_NETWORK.
 // A chain send runs only when BASE_MAINNET_APPROVED is 2026-12-05 and DRY_RUN is 0.
 import { randomBytes } from "node:crypto";
-import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JsonRpcProvider, Wallet, getAddress } from "ethers";
@@ -25,7 +25,8 @@ import {
 
 export const SELLER_URL =
   "https://horizonpulse.dev/api/market/quote?url=https%3A%2F%2Fhorizonpulse.dev%2Fapi%2Fpulse";
-export const PAYER = "0xc9c7b38C0942914fC8EA12063BC92dcd3b581670";
+// vet402 hackathon deployer. The same key sent the Unichain Sepolia swaps. Funded on Base with 0.001 ETH on 2026-12-05.
+export const PAYER = "0x6db137549302E9b98abcB2a275b642f485895E2d";
 const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const NATIVE_ETH = "0x0000000000000000000000000000000000000000";
 const CHAIN_ID = 8453;
@@ -69,9 +70,15 @@ export type RunInput = {
   stdout?: (line: string) => void;
 };
 
+// vet402 records a verdict per listing URL. The query string is the request input, so the check uses origin and path.
+export function listingUrl(sellerUrl: string): string {
+  const parsed = new URL(sellerUrl);
+  return `${parsed.origin}${parsed.pathname}`;
+}
+
 export function vet402CheckUrl(sellerUrl: string): string {
   const url = new URL("https://vet402.com/api/v1/check");
-  url.searchParams.set("url", sellerUrl);
+  url.searchParams.set("url", listingUrl(sellerUrl));
   url.searchParams.set("method", "GET");
   return url.toString();
 }
@@ -94,6 +101,14 @@ function integerString(value: unknown): string | null {
   if (typeof value === "number" && Number.isInteger(value) && value >= 0) return String(value);
   if (typeof value === "string" && /^\d+$/.test(value)) return value;
   return null;
+}
+
+function readDeployerKey(env: RunEnv): string {
+  if (env.BASE_PAYER_PRIVATE_KEY) return env.BASE_PAYER_PRIVATE_KEY;
+  const path = process.env.VET402_KEY_PATH;
+  if (!path) return "";
+  const file = JSON.parse(readFileSync(path, "utf8")) as { keys?: Array<{ role?: string; private_key?: string }> };
+  return file.keys?.find((item) => item.role === "deployer")?.private_key ?? "";
 }
 
 function redact(text: string, env: RunEnv): string {
@@ -442,7 +457,7 @@ export async function runBaseMainnet(input: RunInput): Promise<{ stopped: string
 
   let key = "";
   try {
-    key = (input.readPrivateKey ?? (() => env.BASE_PAYER_PRIVATE_KEY ?? ""))();
+    key = (input.readPrivateKey ?? (() => readDeployerKey(env)))();
     const derived = getAddress((input.addressOfKey ?? ((raw: string) => new Wallet(raw).address))(key));
     if (derived !== getAddress(PAYER)) return finish("payer");
   } catch {
