@@ -63,4 +63,4 @@ The event repository contains new files for these behaviors. The earlier assets 
 - Ledger figures carry the label "pre-existing vet402 ledger".
 - The Hedera services added in the event build are described with the prize phrase for services that were absent from the pre-event build.
 - After the event, the verdict remains. HCS writes stop. Continuing those writes is outside this event build.
-- The night implementation brief is kept out of the repository.
+- The night implementation brief is `docs/agentic-markets-2026/specs/IMPLEMENTATION_BRIEF.md`. The prompts given to the coding agents are in `docs/agentic-markets-2026/specs/prompts/`.

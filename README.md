@@ -104,7 +104,7 @@ Seller B is the stand-in that vet402 starts in `scripts/e2e-testnet.ts`. Topic `
 
 ## AI usage
 
-Cursor's Grok agent and Claude Code wrote the code in this repository. Claude wrote the specs in `docs/agentic-markets-2026/specs`.
+Cursor Agent running the Grok 4.7 model and Claude Code running Claude Opus 5.5 wrote the code in this repository. The commit trailers name both. Claude wrote the specs in `docs/agentic-markets-2026/specs`. Specs, prompts and the implementation brief are in docs/agentic-markets-2026/specs.
 
 ## Roadmap
 
