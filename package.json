@@ -2,6 +2,9 @@
   "name": "vet402-hedera",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node scripts/test-entry.ts",
     "judge-check:hedera": "node src/judge/check.ts",

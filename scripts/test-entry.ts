@@ -8,7 +8,7 @@ try {
   process.exit(1);
 }
 
-const child = spawnSync(process.execPath, ["--test", "test"], {
+const child = spawnSync(process.execPath, ["--test", "test/**/*.test.ts"], {
   stdio: "inherit",
   env: process.env,
 });
