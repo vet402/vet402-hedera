@@ -189,6 +189,17 @@ Commits in this repository. The same commit is listed again when it also belongs
 - `a613c2a83183b89837e85d9b0d159d5b312bb6ed` verdict: unpaid GET returns an x402 accepts body, drop /api/hedera/catalog
 - `382c3ca77d287ae6094bfb245c9a5025aa344378` demo: fill the public topic table from the testnet mirror
 
+### README, tests, specs and video script on 2026-12-05
+
+- `7abcf7d07f2846a37552bacee6987497b381948f` docs: rewrite the README around the judge path and the Uniswap lines
+- `4506e53152ef2f4c4386839dac9e6ed621346345` docs: add the 200 second video script for the Continuity demo
+- `e1a6b678ffe8a5f5c8c5c941a858e56920e68e24` docs: dates in UTC for the HIP-336 and ERC-8004 rows, roadmap, deliveryAllowed ends at line 124
+- `3e75eb49ddbdd5f031219712a47773b0fab3fd75` docs(feedback): line ranges match the README
+- `41727273699f97d2ca4f39ae9e6aff2cdf1ada07` test: write the status ledger to a temp copy so npm test leaves the tree clean
+- `3f6c144d9c3f491f170265126fabdcd0b308fe28` docs(specs): add the implementation brief and the agent prompts, name the AI tools
+- `34258f4b63359563694c6237304fa9b39045a7e7` docs(readme): trial before verdict in the diagram, state the account B and Unichain address bindings
+- `89a11459c03db127e45594fddeeda735f9d2b1bb` docs(video): 10 cuts, escrow cut removed, cut 5 says recorded run, cut 8 points at third_party
+
 ## Uniswap
 
 After the Hedera verdict is ALLOW, `payWithAnyToken` calls the Uniswap Trading API for an EXACT_OUTPUT quote and builds an unsigned swap. `scripts/uniswap-swap-testnet.ts` sends that swap on Unichain Sepolia, chain id 1301, and then transfers the seller price in USDC. The calls and the transaction hashes are in `FEEDBACK.md`. The feedback form is https://developers.uniswap.org/hackathon-feedback.
