@@ -1,5 +1,117 @@
 # vet402-hedera
 
+## What it does
+
+An x402 seller with no delivery record can take an agent's payment and leave nothing to check. vet402 pays that seller once, from its own account, and writes the delivery result to a Hedera HCS topic. A Hedera agent pays the seller only after that topic verdict is ALLOW.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  agent[agent] --> policy[VetDeliveryPolicy]
+  policy --> verdict["verdict (HCS topic)"]
+  verdict --> trial["vet402 trial buy"]
+  trial --> seller[seller]
+  verdict -->|ALLOW| kit[Agent Kit transfer]
+  verdict -->|ALLOW| exact[Uniswap EXACT_OUTPUT]
+  exact --> usdc[USDC transfer]
+  kit --> seller
+  usdc --> seller
+```
+
+The trial buy runs while the stored verdict is UNPROVEN. The Agent Kit transfer and the Uniswap EXACT_OUTPUT run after the verdict is ALLOW. `VetDeliveryPolicy.shouldBlockPreToolExecution` in `src/policy/VetDeliveryPolicy.ts` lines 41-57 returns true for BLOCK and for UNPROVEN. On ALLOW it also returns true when the spend is outside the cap, and returns false when the spend is inside the cap.
+
+## Quick start
+
+A judge can run this without a key.
+
+```
+git clone https://github.com/vet402/vet402-hedera.git
+cd vet402-hedera
+npm ci
+HEDERA_NETWORK=testnet npm test
+npm run -s judge-check:hedera
+PORT=8787 HEDERA_NETWORK=testnet npm run serve
+```
+
+In a second shell, while serve is up:
+
+```
+curl -sS -D - http://127.0.0.1:8787/api/hedera/verdict
+curl -sS http://127.0.0.1:8787/hedera
+```
+
+The unpaid GET returns HTTP 402 and an x402 `accepts` body. `payTo` is `0.0.11697046` and `maxAmountRequired` is `100000`. The body note says `payment acceptance is not live on this public host` (`src/server/serve.ts` lines 12-25 and 46-66). `POST /api/hedera/demo/run` returns HTTP 503 when `HEDERA_OPERATOR_ID` or `HEDERA_OPERATOR_KEY` is unset (`src/demo/run.ts` lines 51-52, `src/server/serve.ts` lines 120-123).
+
+On 2026-12-05, Node 24 running `HEDERA_NETWORK=testnet npm test` in this worktree reported 147 pass and 0 fail. `npm run -s judge-check:hedera` prints `judge-check:hedera pass` and does not need a key.
+
+These four scripts send testnet transactions. Each one stops unless `HEDERA_NETWORK` is `testnet`. The names below are the environment variables the script reads. Values stay off this page.
+
+```
+HEDERA_NETWORK=testnet node scripts/e2e-testnet.ts
+```
+
+Environment: `HEDERA_NETWORK`
+
+```
+HEDERA_NETWORK=testnet node scripts/agentkit-testnet.ts
+```
+
+Environment: `HEDERA_NETWORK`
+
+```
+HEDERA_NETWORK=testnet node scripts/hip336-testnet.ts
+```
+
+Environment: `HEDERA_NETWORK`
+
+```
+HEDERA_NETWORK=testnet node scripts/uniswap-swap-testnet.ts
+```
+
+Environment: `HEDERA_NETWORK`, `VET402_KEY_PATH`, `UNISWAP_API_KEY`
+
+## Evidence
+
+Testnet accounts: A `0.0.11697046` is vet402. B `0.0.11697054` is the stand-in seller. C `0.0.11728467` is the agent. D `0.0.11741254` is a new account with no delivery record, created on 2026-12-05.
+
+The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.11716583` sequences 1-9 from the mirror and marks sequences 1-6 as `test fixture` (`public/hedera.html` lines 165, 167, and 192).
+
+| What | When | ID | Link |
+|---|---|---|---|
+| Pre-event Hedera mainnet x402 payment. CRYPTOTRANSFER SUCCESS. Fee payer `0.0.10571514` (Blocky402) paid 369603 tinybar. `0.0.10968738` sent 5554939 tinybar to `0.0.10963430`. | 2026-11-27T02:21:17Z | `0.0.10571514-1795746070-806477451` | [HashScan](https://hashscan.io/mainnet/transaction/0.0.10571514-1795746070-806477451) |
+| Account D created | 2026-12-05 | `0.0.11697046-1796453306-819677508` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796453306-819677508) |
+| HCS topic. Sequences 1-6 are the test fixture in `src/hcs/topic.ts` lines 34-55. Sequences 7-9 are the live run. | sequences 7-9 on 2026-12-04 | `0.0.11716583` | [HashScan](https://hashscan.io/testnet/topic/0.0.11716583) |
+| Sequence 7 purchase, `paid_by` vet402, the trial buy | 2026-12-04 | `0.0.11697046-1796387589-445943953` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796387589-445943953) |
+| Sequence 8 verdict, UNPROVEN to ALLOW | 2026-12-04 | `0.0.11716583` sequence 8 | [HashScan](https://hashscan.io/testnet/topic/0.0.11716583) |
+| Sequence 9 purchase, `paid_by` agent | 2026-12-04 | `0.0.11728467-1796387603-836558968` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796387603-836558968) |
+| Agent Kit `transfer_hbar_tool` to D. The policy stopped it. Account C's transaction list was the same before and after. No transaction was created. Record: `docs/agentic-markets-2026/AGENTKIT_TESTNET.md`. | 2026-12-05 | none | [record](docs/agentic-markets-2026/AGENTKIT_TESTNET.md) |
+| Agent Kit transfer of 0.001 HBAR from C to B. SUCCESS. Same record. | 2026-12-05 | `0.0.11728467-1796453478-965926922` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796453478-965926922) |
+| HIP-336 allowance approve. Record: `docs/agentic-markets-2026/HIP336_TESTNET.md`. | 2026-12-05 | `0.0.11697046-1796420382-650747061` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796420382-650747061) |
+| HIP-336 spend inside the allowance. SUCCESS. | 2026-12-05 | `0.0.11728467-1796420385-084124164` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796420385-084124164) |
+| HIP-336 spend above the allowance. `AMOUNT_EXCEEDS_ALLOWANCE`. | 2026-12-05 | `0.0.11728467-1796420383-023825404` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11728467-1796420383-023825404) |
+| Scheduled Transaction `0.0.11735241`, created by this transaction. | 2026-12-05 | `0.0.11697046-1796420390-623479259` | [HashScan tx](https://hashscan.io/testnet/transaction/0.0.11697046-1796420390-623479259) and [schedule](https://hashscan.io/testnet/schedule/0.0.11735241) |
+| ERC-8004 registration, agent 536 | registration transaction | `0.0.11697046-1796380565-953574041` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697046-1796380565-953574041) |
+| ERC-8004 feedback, second record, score 100. `feedbackUri` is the raw file `docs/agentic-markets-2026/erc8004/feedback-delivery.json`. | 2026-12-05 | `0.0.11697054-1796452723-946239306` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697054-1796452723-946239306) |
+| Uniswap EXACT_OUTPUT swap on Unichain Sepolia, chain id 1301. 10000 USDC base units. Receipt status `0x1`. | 2026-12-05T06:46:22Z | `0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c) |
+| USDC transfer of 10000 units to seller B `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573`. Receipt status `0x1`. | 2026-12-05T06:46:24Z | `0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829) |
+| Earlier Uniswap swap after a fixed ALLOW. Recorded in `FEEDBACK.md`. | see `FEEDBACK.md` | `0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b) |
+| Earlier EXACT_INPUT swap after sequence 8 was read as ALLOW. Recorded in `FEEDBACK.md`. | see `FEEDBACK.md` | `0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x1d0e8f6decd6bc8163cfce6e93a14c789b851d869b682c458d5b167f8602566a) |
+
+## What is mocked / limits
+
+Seller B is the stand-in that vet402 starts in `scripts/e2e-testnet.ts`. Topic `0.0.11716583` sequences 1-6 are test fixtures. Sequences 7-9 are the live testnet run. The public host returns the 402 `accepts` body and does not accept that payment. ALLOW from one delivered trial is a provisional verdict and it expires 24 hours later (`src/verify/now.ts` lines 12 and 271-275, `src/verdict/paid.ts` lines 1 and 53). The five mainnet rows are a mainnet path smoke test between two vet402 accounts.
+
+## AI usage
+
+Cursor's Grok agent and Claude Code wrote the code in this repository. Claude wrote the specs in `docs/agentic-markets-2026/specs`.
+
+## Roadmap
+
+- After this event the ALLOW check in `src/policy/VetDeliveryPolicy.ts` stays on the agent payment path.
+- New HCS writes stop with this event. Messages already on topic `0.0.11716583` stay public. `docs/agentic-markets-2026/specs/CONTINUITY.md` line 65 records that stop.
+- A later payment still has to clear that same ALLOW check before an Agent Kit transfer or a Uniswap USDC payment.
+
 ## Before this event
 
 The line is the tag `pre-agenticmarkets-2026` on `vet402/vet402`, together with the pre-existing vet402 ledger. Event code in this repository starts on the other side of that line.
@@ -18,7 +130,7 @@ Pre-existing vet402 ledger, as recorded in `docs/agentic-markets-2026/specs/CONT
 
 Commits in this repository. The same commit is listed again when it also belongs to Uniswap, ERC-8004, or `/hedera`.
 
-### seq 1–14d
+### seq 1-14d
 
 - `08971c63b8ce5aad6f7b13f10a91ad9ad9e64bcd` seq 1: Boot stays on testnet
 - `1dcf2b5e7401b5f18bac181a456331b7891f384f` seq 2: 7-1 free verdict
@@ -39,31 +151,57 @@ Commits in this repository. The same commit is listed again when it also belongs
 - `f93c1b294ae91d8e66257ccfb014bacf20e2a588` seq 14c: count actual mainnet fees and only successful rows
 - `d153398a93fbac9ad48b463b004a7d7a824b90cf` seq 14d: HCS ceilings from the live mainnet estimate
 
+### 2026-12-05
+
+- `e2651572dfa0805dc75d5111e78b50b4288840d1` `test: run test/**/*.test.ts so Node 24 finds the suite, engines node>=22`
+- `a613c2a83183b89837e85d9b0d159d5b312bb6ed` verdict: unpaid GET returns an x402 accepts body, drop /api/hedera/catalog
+- `7a1a315a74a58d8fce117d04c4a62801a21c0c1d` erc8004: score feedback from the HCS delivery and point feedbackUri at the JSON
+- `aa9f60e3f65a688f638f30a14e565f2e7184d288` docs: record the second ERC-8004 testnet feedback
+- `4fe9818cd7e55a69609a15ddeee12e107d24c04a` docs: record the account B spend for the second ERC-8004 feedback
+- `382c3ca77d287ae6094bfb245c9a5025aa344378` demo: fill the public topic table from the testnet mirror
+- `888fff31878c54b28d182d3a48b5e080d58d7aef` uniswap: quote EXACT_OUTPUT for a fixed tokenOut amount
+- `fcc82a870a3b0889f5f3cfb13b28f5a1f6bded6c` uniswap: pay 0.01 USDC after that seller's ALLOW
+- `738ada2bef837c7023da46353379545d755d2394` docs: record the 2026-12-05 exact-output swap and USDC transfer
+- `859cf1caa3eeb19f4604bc874198ad1f888b3171` policy: judge a transfer by the recipient account id
+- `9d04f1639a0193bb650e0167de9e9a4fe4680eb6` agentkit: record a blocked transfer and an ALLOW transfer on testnet
+- `4607d8e4cc180aa8a99be5c2284f54a5bd269452` docs: record the account A spend for creating account D
+
 ### Uniswap
 
 - `e0d4ab922e01a26fb7b1704ab061f945a1907270` uniswap: payWithAnyToken after ALLOW
 - `909aa0c1bda4c27dd339fe300e2a600a7ab8dcda` uniswap: testnet swap on Unichain Sepolia after ALLOW
+- `888fff31878c54b28d182d3a48b5e080d58d7aef` uniswap: quote EXACT_OUTPUT for a fixed tokenOut amount
+- `fcc82a870a3b0889f5f3cfb13b28f5a1f6bded6c` uniswap: pay 0.01 USDC after that seller's ALLOW
+- `738ada2bef837c7023da46353379545d755d2394` docs: record the 2026-12-05 exact-output swap and USDC transfer
 
 ### ERC-8004
 
 - `bb18cc90adb66c34c42b778d2da76f474dc3c1e9` seq 11: 7-7 feedback
 - `ae804adf774cb83765a19da1a66d9f702d90dfde` seq 11b: 7-7 register and feedback on testnet
+- `7a1a315a74a58d8fce117d04c4a62801a21c0c1d` erc8004: score feedback from the HCS delivery and point feedbackUri at the JSON
+- `aa9f60e3f65a688f638f30a14e565f2e7184d288` docs: record the second ERC-8004 testnet feedback
+- `4fe9818cd7e55a69609a15ddeee12e107d24c04a` docs: record the account B spend for the second ERC-8004 feedback
 
 ### /hedera
 
 - `f2fed7f1919babaa41b56ff5a2bbc92737ad6635` seq 13: 7-9 catalog, demo, judge path, page
 - `de50da18622145f3a62537c794862db856932adf` live: vercel entry for /hedera
+- `a613c2a83183b89837e85d9b0d159d5b312bb6ed` verdict: unpaid GET returns an x402 accepts body, drop /api/hedera/catalog
+- `382c3ca77d287ae6094bfb245c9a5025aa344378` demo: fill the public topic table from the testnet mirror
 
 ## Uniswap
 
-`payWithAnyToken` builds an unsigned approval and an unsigned swap after the Hedera payee is ALLOW. The Trading API sequence is `POST /check_approval`, `POST /quote`, then `POST /swap`. The function does not submit either transaction.
+After the Hedera verdict is ALLOW, `payWithAnyToken` calls the Uniswap Trading API for an EXACT_OUTPUT quote and builds an unsigned swap. `scripts/uniswap-swap-testnet.ts` sends that swap on Unichain Sepolia, chain id 1301, and then transfers the seller price in USDC. The calls and the transaction hashes are in `FEEDBACK.md`. The feedback form is https://developers.uniswap.org/hackathon-feedback.
 
-- `payWithAnyToken`: `src/uniswap/payWithAnyToken.ts` lines 35-101
-- ALLOW check before any Trading API call: `src/uniswap/payWithAnyToken.ts` lines 38-40, implemented by `deliveryAllowed` at lines 103-119
-- Verdict rule that continues only for ALLOW inside the spend cap: `src/policy/VetDeliveryPolicy.ts` lines 33-39 (the ALLOW branch is line 39)
+Line numbers below were read from this worktree on 2026-12-05.
 
-## Live demo
-
-The page is `<public host>/hedera`.
-
-With no operator key, that host serves the page, answers an unpaid `GET /api/hedera/verdict` with HTTP 402, reads the public testnet mirror, and keeps the one-call-per-minute limit. `POST /api/hedera/demo/run` returns HTTP 503 and `{"waiting":true}` when `HEDERA_OPERATOR_ID` or `HEDERA_OPERATOR_KEY` is unset. The process still accepts only `HEDERA_NETWORK=testnet`. Any other value, including an unset value, refuses to serve.
+- Chain id 1301 and the USDC address: `src/uniswap/payWithAnyToken.ts` lines 5-6
+- `payWithAnyToken`: `src/uniswap/payWithAnyToken.ts` lines 38-105
+- ALLOW check before any Trading API call: `src/uniswap/payWithAnyToken.ts` lines 41-43
+- `deliveryAllowed`: `src/uniswap/payWithAnyToken.ts` lines 107-124
+- Quote `type` and `amount`: `src/uniswap/payWithAnyToken.ts` lines 74-76. EXACT_OUTPUT sends the tokenOut amount.
+- Seller price, 10000 USDC base units (0.01 USDC): `scripts/uniswap-swap-testnet.ts` lines 15-16
+- Seller B: `scripts/uniswap-swap-testnet.ts` line 21
+- The script reaches the Trading API only when the live HCS verdict is ALLOW. Otherwise it stops at `scripts/uniswap-swap-testnet.ts` lines 258-260
+- EXACT_OUTPUT call: `scripts/uniswap-swap-testnet.ts` lines 273-283
+- USDC transfer of that amount: `sellerTransfer` at `scripts/uniswap-swap-testnet.ts` lines 242-249, sent and checked at lines 311-318
