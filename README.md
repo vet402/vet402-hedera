@@ -45,6 +45,8 @@ The unpaid GET returns HTTP 402 and an x402 `accepts` body. `payTo` is `0.0.1169
 
 On 2026-12-05, Node 24 running `HEDERA_NETWORK=testnet npm test` in this worktree reported 147 pass and 0 fail. `npm run -s judge-check:hedera` prints `judge-check:hedera pass` and does not need a key.
 
+The Uniswap v4 hook tests need the submodules: `git submodule update --init --recursive`, then `cd contracts && forge test`.
+
 These four scripts send testnet transactions. Each one stops unless `HEDERA_NETWORK` is `testnet`. The names below are the environment variables the script reads. Values stay off this page.
 
 ```
@@ -95,6 +97,8 @@ The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.1171658
 | ERC-8004 feedback, second record, score 100. `feedbackUri` is the raw file `docs/agentic-markets-2026/erc8004/feedback-delivery.json`. | 2026-12-05 | `0.0.11697054-1796452723-946239306` | [HashScan](https://hashscan.io/testnet/transaction/0.0.11697054-1796452723-946239306) |
 | Base mainnet, chain id 8453. Uniswap Trading API EXACT_OUTPUT swap, native ETH to exactly 5000 USDC units (0.005 USDC), after the vet402 verdict for a third-party x402 seller was ALLOW. Receipt status `0x1`. Record: `docs/agentic-markets-2026/UNISWAP_BASE_MAINNET.md`. | 2026-12-05T11:12:34Z | `0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac` | [BaseScan](https://basescan.org/tx/0xff16afa22c74f63f5890790d5ffdc1746a10548c191e17d2bb29044565d87eac) |
 | Base mainnet. x402 v2 exact payment of those 5000 USDC units to the third-party seller `horizonpulse.dev` (payTo `0x5b32c973596078a967562ca652761404f19be0e9`). Receipt status `0x1`. The seller answered HTTP 200. | 2026-12-05T11:12:40Z | `0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab` | [BaseScan](https://basescan.org/tx/0x8524bc6d7649e9bf7265dd056dc31246538e314bb2c7884e9995df98ef10cfab) |
+| Uniswap v4 hook on Unichain Sepolia. `VetDeliveryHook.beforeSwap` reverted the swap with `SellerNotAllowed` while the seller key was UNPROVEN (eth_call, revert data in the record). `VerdictRegistry.setVerdict` then stored ALLOW. Record: `docs/agentic-markets-2026/V4_HOOK_TESTNET.md`. | 2026-12-05T11:04:37Z | `0xe9ab2632a53123ab667a28d61fcde1feadf043ab7d94c2f4e5636976fdd4f0ef` | [Uniscan](https://sepolia.uniscan.xyz/tx/0xe9ab2632a53123ab667a28d61fcde1feadf043ab7d94c2f4e5636976fdd4f0ef) |
+| The same v4 swap through the hook after ALLOW. Receipt status `0x1`. Hook `0x302548d557cB65FC4579523B94899f56E1328080`. | 2026-12-05T11:04:56Z | `0x2380aedf1b972b8fd9618796f56808046fe76eb08845d61bbf5d856bc5a20d9e` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x2380aedf1b972b8fd9618796f56808046fe76eb08845d61bbf5d856bc5a20d9e) |
 | Test path. Uniswap EXACT_OUTPUT swap on Unichain Sepolia, chain id 1301. 10000 USDC base units. Receipt status `0x1`. | 2026-12-05T06:46:22Z | `0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x2673f17a73cf45c08fa43a6c8d412026c902478a9319b03e5a095c9fdca2985c) |
 | Test path. USDC transfer of 10000 units to seller B's key address on Unichain Sepolia `0x6a9ffaa29dbad4176d5b75bb568cb3a4b2284573`. Receipt status `0x1`. | 2026-12-05T06:46:24Z | `0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x7d01051f8b8a958384502c41c45529386ff8f0773c9d33a436249267a44fd829) |
 | Test path. Earlier Uniswap swap after a fixed ALLOW. Recorded in `FEEDBACK.md`. | see `FEEDBACK.md` | `0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b` | [Uniscan](https://sepolia.uniscan.xyz/tx/0x12cc499144dd4229106eb8318c05d9b23a6a190a872bca1bda2c8e9c90b78b7b) |
@@ -173,6 +177,12 @@ Commits in this repository. The same commit is listed again when it also belongs
 - `384440bef5275f7731b29ed068660e274fd6e41f` uniswap: record the 2026-12-05 Base dry run that stopped on the check
 - `7e546ba95596877f6400c91a2eb0cb920b3995b7` uniswap: pay from the funded deployer, check the verdict by listing URL, Base dry run ALLOW
 - `ecfa4075e439f4eee5c29d5c7f4e8c275501b60c` uniswap: Base mainnet swap and third-party x402 payment after ALLOW, README and FEEDBACK lead with it
+- `19c5bb1594c99cbff5e2ec078756fc36fc5a984f` docs(readme): restore the Built lists that ecfa407 cut, keep the Base mainnet rows and section
+- `88ee14b189ba0881c11bb8c00574251d291b06b5` docs(video): the Uniswap cut shows the Base mainnet swap and payment
+- `d48535f5dae95b17bb34f952cd28d6c74f5b9b72` pin v4-periphery at the last commit that still has BaseHook
+- `09f3e4910b65456e277672831cdf8fa9c6d8a10f` stop a v4 swap in beforeSwap unless the seller verdict is ALLOW
+- `ca35c8827e629d8918ad3d00218801ec08974ac6` broadcast the v4 hook only on Unichain Sepolia
+- `752f72cdc7f2fc31d7cc6068b2409fec7de1c75a` record the Unichain Sepolia hook deploy and the ALLOW swap
 
 ### Uniswap
 
@@ -187,6 +197,10 @@ Commits in this repository. The same commit is listed again when it also belongs
 - `384440bef5275f7731b29ed068660e274fd6e41f` uniswap: record the 2026-12-05 Base dry run that stopped on the check
 - `7e546ba95596877f6400c91a2eb0cb920b3995b7` uniswap: pay from the funded deployer, check the verdict by listing URL, Base dry run ALLOW
 - `ecfa4075e439f4eee5c29d5c7f4e8c275501b60c` uniswap: Base mainnet swap and third-party x402 payment after ALLOW, README and FEEDBACK lead with it
+- `d48535f5dae95b17bb34f952cd28d6c74f5b9b72` pin v4-periphery at the last commit that still has BaseHook
+- `09f3e4910b65456e277672831cdf8fa9c6d8a10f` stop a v4 swap in beforeSwap unless the seller verdict is ALLOW
+- `ca35c8827e629d8918ad3d00218801ec08974ac6` broadcast the v4 hook only on Unichain Sepolia
+- `752f72cdc7f2fc31d7cc6068b2409fec7de1c75a` record the Unichain Sepolia hook deploy and the ALLOW swap
 
 ### ERC-8004
 
@@ -224,6 +238,8 @@ On 2026-12-05 vet402 paid a third-party x402 seller on Base mainnet with USDC th
 
 The Unichain Sepolia runs stay as the test path.
 
+On Unichain Sepolia the same rule also runs inside Uniswap v4. `VetDeliveryHook` reverts `beforeSwap` unless `VerdictRegistry` holds an unexpired ALLOW for the seller key passed in hook data. The swap reverted while the seller was UNPROVEN and went through after ALLOW. vet402 writes the registry with its own key from the HCS record, so the hook trusts vet402 the same way the Agent Kit policy does. The record is `docs/agentic-markets-2026/V4_HOOK_TESTNET.md`.
+
 Line numbers below were read from this worktree on 2026-12-05.
 
 - `payWithAnyToken`: `src/uniswap/payWithAnyToken.ts` lines 42-108. It accepts chain id 1301 (line 5) and 8453 (line 6).
@@ -233,5 +249,6 @@ Line numbers below were read from this worktree on 2026-12-05.
 - Caps: the x402 price at line 381 and the quoted ETH plus gas at line 454. A send needs `DRY_RUN=0` (line 455) and `BASE_MAINNET_APPROVED` (line 456)
 - EXACT_OUTPUT quote: `scripts/uniswap-base-mainnet.ts` line 403. Swap: line 467. USDC received check: line 488
 - x402 payment with the `PAYMENT-SIGNATURE` header and the HTTP 200 check: `scripts/uniswap-base-mainnet.ts` lines 522-533
+- v4 hook: `beforeSwap` check at `contracts/src/VetDeliveryHook.sol` lines 41-51. The ALLOW and expiry rule: `contracts/src/VerdictRegistry.sol` lines 29-32. Tests: `contracts/test/VetDeliveryHook.t.sol`
 - Test path seller price, 10000 USDC base units (0.01 USDC): `scripts/uniswap-swap-testnet.ts` lines 15-16
 - Test path: the script reaches the Trading API only when the live HCS verdict is ALLOW, otherwise it stops at `scripts/uniswap-swap-testnet.ts` lines 258-260. EXACT_OUTPUT call: lines 273-283. USDC transfer: `sellerTransfer` at lines 242-249, sent and checked at lines 311-318
