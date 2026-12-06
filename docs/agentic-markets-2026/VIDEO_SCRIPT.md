@@ -1,6 +1,6 @@
 # Video script
 
-163 seconds. 9 cuts. Speaker: Sen. The product name on screen is vet402. Generated from the video source on 2026-12-06.
+160 seconds. 9 cuts. Speaker: Sen. The product name on screen is vet402. Generated from the video source on 2026-12-06.
 
 The voice is Sen's own recording from 2026-12-06, the last take of each cut. Each subtitle line starts when that line is spoken and stays until the next line starts. Every cut's spoken time fits inside that cut.
 
@@ -15,8 +15,8 @@ Cut 5 shows the run recorded on 2026-12-04. The video does not send a new transa
 | 5 | 1:08 | 1:41 | 33 | 53 | 31.02 |
 | 6 | 1:41 | 1:56 | 15 | 23 | 11.43 |
 | 7 | 1:56 | 2:08 | 12 | 20 | 11.13 |
-| 8 | 2:08 | 2:26 | 18 | 23 | 13.32 |
-| 9 | 2:26 | 2:43 | 17 | 15 | 8.52 |
+| 8 | 2:08 | 2:23 | 15 | 14 | 8.67 |
+| 9 | 2:23 | 2:40 | 17 | 15 | 8.52 |
 
 ## Cut 1
 
@@ -147,7 +147,7 @@ Speech:
 
 ## Cut 8
 
-2:08-2:26. 18 seconds.
+2:08-2:23. 15 seconds.
 
 Picture: The public `/hedera` page. The order on the page is a new seller, the vet402 trial, then ALLOW. From 8 seconds that same order plays once as motion. The on-screen words stay, so the motion is not mistaken for a second live transaction.
 
@@ -155,14 +155,12 @@ Speech:
 
 "vet402 pays the first trial."
 
-"The agent pays after the receipt is on HCS."
-
 "The verdict stays on that path after this event."
 
 
 ## Cut 9
 
-2:26-2:43. 17 seconds.
+2:23-2:40. 17 seconds.
 
 Picture: End card. The sentence on top, the URL `vet402-hedera.vercel.app/hedera` as the largest type, and `github.com/vet402/vet402-hedera` at the bottom. The voice is two sentences, the second naming HCS sequence 10 as the record of the Base payment. The rest is silent.
 
