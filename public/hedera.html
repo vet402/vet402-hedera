@@ -67,7 +67,7 @@
       const result = document.getElementById("demo-result");
       const response = await fetch("/api/hedera/demo/run", { method: "POST" });
       const text = await response.text();
-      if (response.status === 503 || text.includes('"waiting":true')) {
+      if (response.status === 503 || response.status === 429 || text.includes('"waiting":true')) {
         showRecorded(result);
         return;
       }

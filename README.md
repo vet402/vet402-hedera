@@ -268,15 +268,15 @@ The Unichain Sepolia runs stay as the test path.
 
 On Unichain Sepolia a Uniswap v4 hook checks a vet402 registry before a swap. `VetDeliveryHook` reverts `beforeSwap` unless `VerdictRegistry` holds an unexpired ALLOW for the seller key passed in hook data. The swap reverted while the seller was UNPROVEN and went through after ALLOW. vet402 writes the registry with its own key from the HCS record, so the hook trusts vet402 the same way the Agent Kit policy does. The record is `docs/agentic-markets-2026/V4_HOOK_TESTNET.md`.
 
-Line numbers below were read from this worktree on 2026-12-05.
+Line numbers below were read from main on 2026-12-06.
 
 - `payWithAnyToken`: `src/uniswap/payWithAnyToken.ts` lines 42-108. It accepts chain id 1301 (line 5) and 8453 (line 6).
 - ALLOW check before any Trading API call: `src/uniswap/payWithAnyToken.ts` lines 45-47, implemented by `deliveryAllowed` at lines 116-133
 - Quote `type` and `amount`: `src/uniswap/payWithAnyToken.ts` lines 78-79. EXACT_OUTPUT sends the tokenOut amount.
-- Base mainnet: the vet402 verdict must be ALLOW at `scripts/uniswap-base-mainnet.ts` line 404, a payTo on the vet402 address list stops the run at line 409, and the live 402 must match the recorded terms at line 410
-- Caps: the x402 price at line 415 and the quoted ETH plus gas at line 488. A send needs `DRY_RUN=0` (line 489) and `BASE_MAINNET_APPROVED` (line 490). A fourth live attempt stops at line 501 (`MAX_ATTEMPTS` at line 31)
-- EXACT_OUTPUT quote: `scripts/uniswap-base-mainnet.ts` line 437. Swap: line 504. USDC received check: line 525
-- x402 payment with the `PAYMENT-SIGNATURE` header and the HTTP 200 check: `scripts/uniswap-base-mainnet.ts` lines 559-570
-- v4 hook: `beforeSwap` check at `contracts/src/VetDeliveryHook.sol` lines 41-51. The ALLOW and expiry rule: `contracts/src/VerdictRegistry.sol` lines 29-32. Tests: `contracts/test/VetDeliveryHook.t.sol`
+- Base mainnet: the vet402 verdict must be ALLOW at `scripts/uniswap-base-mainnet.ts` line 405, a payTo on the vet402 address list stops the run at line 410, and the live 402 must match the recorded terms at line 411
+- Caps: the x402 price at line 416 and the quoted ETH plus gas at line 489. A send needs `DRY_RUN=0` (line 490) and `BASE_MAINNET_APPROVED` (line 491). A fourth live attempt stops at line 502 (`MAX_ATTEMPTS` at line 31)
+- EXACT_OUTPUT quote: `scripts/uniswap-base-mainnet.ts` line 438. Swap: line 505. USDC received check: line 526
+- x402 payment with the `PAYMENT-SIGNATURE` header and the HTTP 200 check: `scripts/uniswap-base-mainnet.ts` lines 560-572
+- v4 hook: `beforeSwap` check at `contracts/src/VetDeliveryHook.sol` lines 43-53. The ALLOW and expiry rule: `contracts/src/VerdictRegistry.sol` lines 29-32. Tests: `contracts/test/VetDeliveryHook.t.sol`
 - Test path seller price, 10000 USDC base units (0.01 USDC): `scripts/uniswap-swap-testnet.ts` lines 15-16
 - Test path: the script reaches the Trading API only when the live HCS verdict is ALLOW, otherwise it stops at `scripts/uniswap-swap-testnet.ts` lines 258-260. EXACT_OUTPUT call: lines 273-283. USDC transfer: `sellerTransfer` at lines 242-249, sent and checked at lines 311-318
