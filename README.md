@@ -47,7 +47,7 @@ curl -sS http://127.0.0.1:8787/hedera
 
 The unpaid GET returns HTTP 402 and an x402 `accepts` body. `payTo` is `0.0.11697046` and `maxAmountRequired` is `100000`. The body note says `payment acceptance is not live on this public host` (`src/server/serve.ts` lines 12-25 and 46-66). `POST /api/hedera/demo/run` returns HTTP 503 when `HEDERA_OPERATOR_ID` or `HEDERA_OPERATOR_KEY` is unset (`src/demo/run.ts` lines 51-52, `src/server/serve.ts` lines 120-123).
 
-On 2026-12-05, Node 24 running `HEDERA_NETWORK=testnet npm test` in this worktree reported 165 pass and 0 fail. `npm run -s judge-check:hedera` prints `judge-check:hedera pass` and does not need a key.
+On 2026-12-06, Node 24 running `HEDERA_NETWORK=testnet npm test` in this worktree reported 166 pass and 0 fail. `npm run -s judge-check:hedera` prints `judge-check:hedera pass` and does not need a key.
 
 The Uniswap v4 hook tests need the submodules: `git submodule update --init --recursive`, then `cd contracts && forge test`. On 2026-12-05 that reported 6 passed and 0 failed.
 
@@ -87,7 +87,7 @@ Environment: `DRY_RUN`, `UNISWAP_API_KEY`. A live run also reads `BASE_MAINNET_A
 
 Testnet accounts: A `0.0.11697046` is vet402. B `0.0.11697054` is the stand-in seller. C `0.0.11728467` is the agent. D `0.0.11741254` is a new account with no delivery record, created on 2026-12-05.
 
-The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.11716583` sequences 1-9 from the mirror and marks sequences 1-6 as `test fixture` (`public/hedera.html` lines 166, 168, and 196).
+The public page https://vet402-hedera.vercel.app/hedera reads topic `0.0.11716583` sequences 1-10 from the mirror and marks sequences 1-6 as `test fixture` (`public/hedera.html` lines 166, 168, and 196).
 
 | What | When | ID | Link |
 |---|---|---|---|
