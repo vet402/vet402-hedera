@@ -13,5 +13,8 @@
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "^4.2.0",
     "@hiero-ledger/sdk": "^2.91.0"
+  },
+  "overrides": {
+    "ws": "8.23.2"
   }
 }
